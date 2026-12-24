@@ -2,7 +2,6 @@ package com.sanctumlabs.otp.datastore
 
 import com.sanctumlabs.otp.core.entities.OtpCode
 import com.sanctumlabs.otp.core.entities.UserId
-import com.sanctumlabs.otp.core.exceptions.DatabaseException
 import com.sanctumlabs.otp.core.exceptions.NotFoundException
 import com.sanctumlabs.otp.testfixtures.extensions.DatabaseExtension
 import com.sanctumlabs.otp.datastore.models.OtpEntity
@@ -107,30 +106,41 @@ class OtpDatastoreIntegrationTest : KoinTest {
     }
 
     @Test
-    fun `should throw exception when attempting to create a duplicate OTP record in the database`() {
+    fun `should allow the same code value for different users`() {
         val code = generateRandomString(6)
-        val user = generateRandomString(10)
-        val userId = UserId(user)
         val expiryTime = LocalDateTime(2023, 1, 1, 1, 1)
-        val used = false
-        val otpCode = OtpCode(code = code, userId = userId, expiryTime = expiryTime, used = used)
-
-        // insert an existing record
-        val savedOtpRecord = runBlocking {
-            assertDoesNotThrow {
-                otpRepository.insert(otpCode)
-            }
-        }
-        assertNotNull(savedOtpRecord)
-        assertEquals(savedOtpRecord.code, code)
-        assertEquals(savedOtpRecord.used, used)
-        assertEquals(savedOtpRecord.userId, userId.value)
-        assertEquals(savedOtpRecord.expiryTime, expiryTime.toJavaLocalDateTime())
+        val otpCode1 = OtpCode(code = code, userId = UserId(generateRandomString(10)), expiryTime = expiryTime)
+        val otpCode2 = OtpCode(code = code, userId = UserId(generateRandomString(10)), expiryTime = expiryTime)
 
         runBlocking {
-            assertThrows<DatabaseException> {
-                otpDatastore.create(otpCode)
+            assertDoesNotThrow {
+                otpDatastore.create(otpCode1)
+                otpDatastore.create(otpCode2)
             }
+        }
+
+        val actual = transaction { OtpEntity.find { OtpTable.code eq code }.toList() }
+        assertEquals(2, actual.size)
+    }
+
+    @Test
+    fun `should return the latest OTP code for a user and mark it as used only once`() {
+        val userId = UserId(generateRandomString(10))
+        val expiryTime = LocalDateTime(2023, 1, 1, 1, 1)
+        val older = OtpCode(code = generateRandomString(6), userId = userId, expiryTime = expiryTime)
+        val latest = OtpCode(code = generateRandomString(6), userId = userId, expiryTime = expiryTime)
+
+        val actual = runBlocking {
+            otpDatastore.create(older)
+            otpDatastore.create(latest)
+            otpDatastore.getLatestOtpCode(userId)
+        }
+        assertEquals(latest, actual)
+
+        runBlocking {
+            assertDoesNotThrow { otpDatastore.markOtpAsUsed(latest) }
+            assertThrows<NotFoundException> { otpDatastore.markOtpAsUsed(latest) }
+            assertThrows<NotFoundException> { otpDatastore.getLatestOtpCode(UserId(generateRandomString(10))) }
         }
     }
 

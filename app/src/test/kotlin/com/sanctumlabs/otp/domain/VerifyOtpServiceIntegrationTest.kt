@@ -154,4 +154,27 @@ class VerifyOtpServiceIntegrationTest : BaseIntegrationTest(), KoinTest {
             }
         }
     }
+
+    @Test
+    fun `should verify a code only once and only for the user it was issued to`() {
+        val expiryTime = Clock.System.now().plus(1.days).toLocalDateTime(TimeZone.currentSystemDefault())
+        val owner = UserId(generateRandomString(12))
+        val otherUser = UserId(generateRandomString(12))
+        val code = generateRandomString(6)
+
+        runBlocking {
+            otpRepository.insert(OtpCode(code = code, userId = owner, expiryTime = expiryTime))
+            otpRepository.insert(OtpCode(code = generateRandomString(6), userId = otherUser, expiryTime = expiryTime))
+
+            assertEquals(
+                OtpVerificationStatus.FAILED_VERIFICATION,
+                verifyOtpService.execute(VerifyOtpCode(otpCode = code, userId = otherUser))
+            )
+            assertEquals(OtpVerificationStatus.VERIFIED, verifyOtpService.execute(VerifyOtpCode(code, owner)))
+            assertEquals(
+                OtpVerificationStatus.FAILED_VERIFICATION,
+                verifyOtpService.execute(VerifyOtpCode(code, owner))
+            )
+        }
+    }
 }

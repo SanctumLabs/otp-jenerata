@@ -5,6 +5,8 @@ import com.sanctumlabs.otp.datastore.DatabaseFactory.dbQuery
 import com.sanctumlabs.otp.datastore.models.OtpEntity
 import com.sanctumlabs.otp.datastore.models.OtpTable
 import kotlinx.datetime.toJavaLocalDateTime
+import org.jetbrains.exposed.sql.SortOrder
+import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.transactions.transaction
 import org.jetbrains.exposed.sql.update
 
@@ -34,6 +36,13 @@ object OtpRepository {
             .firstOrNull()
     }
 
+    suspend fun findLatestByUserId(userId: String): OtpEntity? = dbQuery {
+        OtpEntity.find { OtpTable.userId eq userId }
+            .orderBy(OtpTable.id to SortOrder.DESC)
+            .limit(1)
+            .firstOrNull()
+    }
+
     suspend fun update(otpEntity: OtpEntity) = dbQuery {
         OtpTable.update({ OtpTable.code eq otpEntity.code }) {
             it[used] = otpEntity.used
@@ -42,8 +51,12 @@ object OtpRepository {
         }
     }
 
-    suspend fun markAsUsed(code: String) = dbQuery {
-        OtpTable.update({ OtpTable.code eq code }) {
+    /**
+     * Marks the user's unused code as used, in one conditional UPDATE so concurrent verifications cannot both succeed.
+     * @return the number of rows updated
+     */
+    suspend fun markAsUsed(code: String, userId: String): Int = dbQuery {
+        OtpTable.update({ (OtpTable.code eq code) and (OtpTable.userId eq userId) and (OtpTable.used eq false) }) {
             it[used] = true
         }
     }
