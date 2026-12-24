@@ -14,7 +14,7 @@ import com.sanctumlabs.otp.domain.generators.TimeBasedOtpCodeGenerator
 import com.sanctumlabs.otp.domain.services.CreateOtpServiceImpl
 import com.sanctumlabs.otp.testfixtures.utils.generateRandomString
 import kotlinx.coroutines.runBlocking
-import kotlinx.datetime.toKotlinLocalDateTime
+import kotlinx.datetime.toJavaLocalDateTime
 import org.jetbrains.exposed.sql.transactions.transaction
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
@@ -24,9 +24,11 @@ import org.koin.core.component.inject
 import org.koin.dsl.module
 import org.koin.test.KoinTest
 import org.koin.test.junit5.KoinTestExtension
+import java.time.Duration
 import java.util.concurrent.TimeUnit
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 
 @Tag("integration")
 class CreateOtpServiceIntegrationTest : BaseIntegrationTest(), KoinTest {
@@ -86,6 +88,8 @@ class CreateOtpServiceIntegrationTest : BaseIntegrationTest(), KoinTest {
         assertEquals(otpCode.code.length, codeDigits)
         assertEquals(otpCode.used, actual.used)
         assertEquals(otpCode.userId, userId)
-        assertEquals(otpCode.expiryTime, actual.expiryTime.toKotlinLocalDateTime())
+        // PostgreSQL rounds timestamps to microseconds
+        val drift = Duration.between(otpCode.expiryTime.toJavaLocalDateTime(), actual.expiryTime).abs()
+        assertTrue(drift < Duration.ofMillis(1))
     }
 }

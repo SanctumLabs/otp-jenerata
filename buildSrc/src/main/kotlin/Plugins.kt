@@ -3,7 +3,7 @@ object Plugins {
     const val JvmTestSuite = "jvm-test-suite"
 
     object Ktor {
-        const val version = "2.2.4"
+        const val version = "3.6.3"
         const val plugin = "io.ktor.plugin"
     }
 
@@ -12,7 +12,7 @@ object Plugins {
     const val Java = "java"
 
     object Jacoco {
-        const val version = "0.8.8"
+        const val version = "0.8.13"
         const val plugin = "jacoco"
         const val core = "org.jacoco:org.jacoco.core:$version"
     }
@@ -24,7 +24,7 @@ object Plugins {
     }
 
     object Detekt {
-        const val version = "1.22.0"
+        const val version = "1.23.8"
         const val plugin = "io.gitlab.arturbosch.detekt"
     }
 

@@ -49,7 +49,7 @@ dependencies {
     implementation(Dependencies.Utils.logbackClassic)
 
     testImplementation(testFixtures(project(":libs:testfixtures")))
-    testImplementation(Dependencies.Ktor.serverTests)
+    testImplementation(Dependencies.Ktor.serverTestHost)
     testImplementation(Dependencies.Ktor.serverContentNegotiation)
     testImplementation(Dependencies.Ktor.clientContentNegotiation)
     testImplementation(Dependencies.DI.koinTest)

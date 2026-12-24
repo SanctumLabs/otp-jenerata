@@ -1,3 +1,3 @@
 object Versions {
-    const val KotlinVersion = "1.8.20"
+    const val KotlinVersion = "2.5.0"
 }

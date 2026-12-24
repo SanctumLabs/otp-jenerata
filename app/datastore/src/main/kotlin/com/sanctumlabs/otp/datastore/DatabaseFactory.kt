@@ -6,20 +6,30 @@ import com.zaxxer.hikari.HikariDataSource
 import kotlinx.coroutines.Dispatchers
 import org.jetbrains.exposed.sql.Database
 import org.jetbrains.exposed.sql.SchemaUtils
+import org.jetbrains.exposed.sql.transactions.TransactionManager
 import org.jetbrains.exposed.sql.transactions.experimental.newSuspendedTransaction
 import org.jetbrains.exposed.sql.transactions.transaction
-import javax.sql.DataSource
 
 object DatabaseFactory {
+    private var dataSource: HikariDataSource? = null
+    private var database: Database? = null
+
+    /**
+     * Connects to the database and creates the schema. Calling it again closes the previous connection pool,
+     * so re-initialising (as the tests do) does not leak connections.
+     */
     fun init(config: DatabaseParams): Database {
-        val database = Database.connect(
-            createDataSource(
-                dbUrl = config.url,
-                user = config.username,
-                dbPassword = config.password,
-                driverName = config.driverClass
-            )
+        database?.let { TransactionManager.closeAndUnregister(it) }
+        dataSource?.close()
+        val newDataSource = createDataSource(
+            dbUrl = config.url,
+            user = config.username,
+            dbPassword = config.password,
+            driverName = config.driverClass
         )
+        val database = Database.connect(newDataSource)
+        this.dataSource = newDataSource
+        this.database = database
 
         transaction(database) {
             if (config.cleanDB) {
@@ -38,7 +48,7 @@ object DatabaseFactory {
         user: String,
         dbPassword: String,
         driverName: String
-    ): DataSource {
+    ): HikariDataSource {
         return HikariDataSource(HikariConfig()
             .apply {
                 jdbcUrl = dbUrl
