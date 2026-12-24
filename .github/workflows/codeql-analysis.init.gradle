@@ -2,19 +2,4 @@ allprojects {
     tasks.withType(JavaCompile).configureEach {
         outputs.doNotCacheIf("Code Scanning", { true })
     }
-
-    // CodeQL's Kotlin extractor refuses compilers from 2.4.30 up, and the project builds with 2.5.0.
-    // For the scan only, run the 2.4.21 compiler through Kotlin's Build Tools API; the build,
-    // tests and releases still use the project's own version. Remove once CodeQL supports 2.5.
-    plugins.withId('org.jetbrains.kotlin.jvm') {
-        extensions.getByName('kotlin').compilerVersion.set('2.4.21')
-    }
-    // Compiler plugins (such as kotlinx.serialization's) must match the compiler exactly.
-    configurations.matching { it.name.startsWith('kotlinCompilerPluginClasspath') }.configureEach {
-        resolutionStrategy.eachDependency { details ->
-            if (details.requested.group == 'org.jetbrains.kotlin') {
-                details.useVersion('2.4.21')
-            }
-        }
-    }
 }
