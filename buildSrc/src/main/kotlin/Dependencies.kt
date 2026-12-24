@@ -1,6 +1,6 @@
 object Dependencies {
     object Ktor {
-        private const val version = "2.2.4"
+        private const val version = "3.6.3"
         const val coreJvm = "io.ktor:ktor-server-core-jvm:$version"
         const val openApi = "io.ktor:ktor-server-openapi:$version"
         const val serverContentNegotiation = "io.ktor:ktor-server-content-negotiation:$version"
@@ -18,12 +18,11 @@ object Dependencies {
 
         const val serializationJson = "io.ktor:ktor-serialization-kotlinx-json-jvm:$version"
 
-        const val serverTests = "io.ktor:ktor-server-tests-jvm:$version"
-        const val serverTestHost = "io.ktor:ktor-server-test-host:$version"
+                const val serverTestHost = "io.ktor:ktor-server-test-host:$version"
     }
 
     object DI {
-        private const val koinVersion = "3.4.0"
+        private const val koinVersion = "4.1.1"
         const val koinCore = "io.insert-koin:koin-core:$koinVersion"
         const val koinCoreCoroutines = "io.insert-koin:koin-core-coroutines:$koinVersion"
         const val koinLogger = "io.insert-koin:koin-logger-slf4j:$koinVersion"
@@ -55,7 +54,7 @@ object Dependencies {
         const val lombok = "org.projectlombok:lombok"
         const val fasterXmlJacksonModule = "com.fasterxml.jackson.module:jackson-module-kotlin:2.9.9"
 
-        private const val logbackVersion = "1.2.11"
+        private const val logbackVersion = "1.5.38"
         const val logbackClassic = "ch.qos.logback:logback-classic:$logbackVersion"
 
         const val dotenv = "io.github.cdimascio:dotenv-kotlin:6.4.1"
@@ -70,19 +69,20 @@ object Dependencies {
     object Kotlin {
         object X {
             const val datetime = "org.jetbrains.kotlinx:kotlinx-datetime:0.4.0"
-            const val coroutinesCore = "org.jetbrains.kotlinx:kotlinx-coroutines-core:1.7.0-RC"
+            const val coroutinesCore = "org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0"
         }
 
         const val reflect = "org.jetbrains.kotlin:kotlin-reflect:${Versions.KotlinVersion}"
     }
 
     object Test {
-        const val mockK = "io.mockk:mockk:1.10.0"
+        const val mockK = "io.mockk:mockk:1.14.13"
         const val kotlinTest = "org.jetbrains.kotlin:kotlin-test-junit:${Versions.KotlinVersion}"
 
         object Jupiter {
-            private const val version = "5.8.2"
+            private const val version = "5.14.5"
             const val engine = "org.junit.jupiter:junit-jupiter-engine:$version"
+            const val platformLauncher = "org.junit.platform:junit-platform-launcher:1.14.5"
             const val vintageEngine = "org.junit.vintage:junit-vintage-engine"
             const val api = "org.junit.jupiter:junit-jupiter-api:$version"
         }
@@ -95,14 +95,14 @@ object Dependencies {
         }
 
         object TestContainers {
-            private const val version = "1.18.0"
+            private const val version = "1.21.4"
             const val junitJupiter = "org.testcontainers:junit-jupiter:$version"
             const val postgresql = "org.testcontainers:postgresql:$version"
         }
     }
 
     object Telemetry {
-        private const val prometheusVersion = "1.6.3"
+        private const val prometheusVersion = "1.17.2"
         const val micrometerRegistryPrometheus = "io.micrometer:micrometer-registry-prometheus:$prometheusVersion"
     }
 }

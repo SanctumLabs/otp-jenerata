@@ -6,7 +6,7 @@ fun Application.plugins() {
     configureHTTP()
     configureHeadersPlugin()
     configureSerializationPlugin()
-    configureLoggingPlugin(environment)
+    configureLoggingPlugin()
     configureMonitoringPlugin()
     configureSecurity(environment)
     configureRouting()

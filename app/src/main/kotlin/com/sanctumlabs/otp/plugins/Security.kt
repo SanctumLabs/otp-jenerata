@@ -17,10 +17,13 @@ import io.ktor.server.sessions.cookie
 import io.ktor.server.sessions.get
 import io.ktor.server.sessions.sessions
 import io.ktor.server.sessions.set
+import kotlinx.serialization.Serializable
+
+// Ktor 3 serializes sessions with kotlinx.serialization, which does not support local classes
+@Serializable
+private data class Session(val count: Int = 0)
 
 fun Application.configureSecurity(environment: ApplicationEnvironment) {
-    data class Session(val count: Int = 0)
-
     install(Sessions) {
         cookie<Session>("SESSION") {
             cookie.extensions["SameSite"] = "lax"

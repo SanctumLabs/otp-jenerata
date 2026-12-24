@@ -1,4 +1,5 @@
 import io.gitlab.arturbosch.detekt.Detekt
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 import org.gradle.api.tasks.testing.logging.TestLogEvent
@@ -44,9 +45,9 @@ allprojects {
 
     tasks {
         withType<KotlinCompile> {
-            kotlinOptions {
-                freeCompilerArgs = listOf("-Xjsr305=strict")
-                jvmTarget = "${JavaVersion.VERSION_11}"
+            compilerOptions {
+                freeCompilerArgs.add("-Xjsr305=strict")
+                jvmTarget.set(JvmTarget.JVM_11)
             }
         }
 
@@ -106,7 +107,11 @@ allprojects {
 
         withType<Test> {
             group = "tests"
+        }
 
+        // Only the default test task runs every tag; includeTags() adds to the set, so applying this to
+        // every Test task would make unittests/integrationtests/e2e run all tests too.
+        withType<Test>().matching { it.name == "test" }.configureEach {
             useJUnitPlatform {
                 includeTags("integration", "unit", "e2e")
             }
@@ -114,6 +119,9 @@ allprojects {
 
         register<Test>("unittests") {
             group = "tests"
+            // Gradle 9 no longer wires custom Test tasks to the test source set
+            testClassesDirs = project.the<SourceSetContainer>()["test"].output.classesDirs
+            classpath = project.the<SourceSetContainer>()["test"].runtimeClasspath
 
             useJUnitPlatform {
                 includeTags("unit")
@@ -122,6 +130,9 @@ allprojects {
 
         register<Test>("integrationtests") {
             group = "tests"
+            // Gradle 9 no longer wires custom Test tasks to the test source set
+            testClassesDirs = project.the<SourceSetContainer>()["test"].output.classesDirs
+            classpath = project.the<SourceSetContainer>()["test"].runtimeClasspath
 
             useJUnitPlatform {
                 includeTags("integration")
@@ -130,6 +141,9 @@ allprojects {
 
         register<Test>("e2e") {
             group = "tests"
+            // Gradle 9 no longer wires custom Test tasks to the test source set
+            testClassesDirs = project.the<SourceSetContainer>()["test"].output.classesDirs
+            classpath = project.the<SourceSetContainer>()["test"].runtimeClasspath
 
             useJUnitPlatform {
                 includeTags("e2e")
@@ -193,6 +207,7 @@ subprojects {
         testImplementation(Dependencies.Test.mockK)
         testImplementation(Dependencies.Test.Jupiter.api)
         testImplementation(Dependencies.Test.Jupiter.engine)
+        testRuntimeOnly(Dependencies.Test.Jupiter.platformLauncher)
         testImplementation(Dependencies.Test.Spek.dslJvm)
         testImplementation(Dependencies.Kotlin.X.coroutinesCore)
     }

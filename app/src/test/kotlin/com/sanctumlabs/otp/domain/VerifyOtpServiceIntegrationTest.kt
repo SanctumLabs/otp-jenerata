@@ -14,6 +14,7 @@ import com.sanctumlabs.otp.domain.services.VerifyOtpServiceImpl
 import com.sanctumlabs.otp.testfixtures.utils.generateRandomString
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.Clock
+import kotlinx.datetime.Instant
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toJavaLocalDateTime
@@ -94,7 +95,8 @@ class VerifyOtpServiceIntegrationTest : BaseIntegrationTest(), KoinTest {
 
     @Test
     fun `should successfully verify otp code for user id that was initially generated`() {
-        val currentTime = Clock.System.now()
+        // PostgreSQL stores timestamps with microsecond precision
+        val currentTime = Instant.fromEpochMilliseconds(Clock.System.now().toEpochMilliseconds())
 
         val code = generateRandomString(6)
         val userCode = generateRandomString(12)

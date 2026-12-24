@@ -42,8 +42,8 @@ class OtpRestApiE2eTest : BaseIntegrationTest(), KoinTest {
 
     @AfterEach
     override fun teardown() {
-        super.teardown()
         stopKoin()
+        super.teardown()
     }
 
     @Test
