@@ -77,6 +77,5 @@ so it needs Docker and the compose database).
 - No limit on failed verification attempts (#30).
 - JWT authentication is configured but no route requires it; a template
   `/session/increment` route is exposed (#32).
-- The `Dockerfile` still uses Gradle 7.3 / JDK 11 images (#31).
 - README is out of date (#33).
 - Schema is created with `SchemaUtils.create`; there are no migrations.
