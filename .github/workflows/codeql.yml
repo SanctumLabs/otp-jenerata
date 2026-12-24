@@ -76,7 +76,7 @@ jobs:
         if: ${{ matrix.language == 'java' }}
         run: >-
           ./gradlew --no-daemon --no-build-cache -S
-          -Dkotlin.compiler.execution.strategy=in-process
+          -Pkotlin.compiler.execution.strategy=in-process
           --init-script .github/workflows/codeql-analysis.init.gradle
           clean testClasses -x copyGitHooks -x installGitHooks
 
