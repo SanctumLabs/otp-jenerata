@@ -2,6 +2,7 @@ package com.sanctumlabs.otp
 
 import com.sanctumlabs.otp.domain.BaseIntegrationTest
 import com.sanctumlabs.otp.plugins.configureRouting
+import com.sanctumlabs.otp.plugins.plugins
 import com.sanctumlabs.otp.utils.testAppConfig
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
@@ -25,6 +26,20 @@ class ApplicationTest : BaseIntegrationTest() {
         client.get("/health").apply {
             assertEquals(HttpStatusCode.OK, status)
             assertEquals("Healthy", bodyAsText())
+        }
+    }
+
+    @Test
+    fun `all plugins install and the application serves requests`() = testApplication {
+        environment {
+            config = testAppConfig
+        }
+
+        application {
+            plugins()
+        }
+        client.get("/health").apply {
+            assertEquals(HttpStatusCode.OK, status)
         }
     }
 }
