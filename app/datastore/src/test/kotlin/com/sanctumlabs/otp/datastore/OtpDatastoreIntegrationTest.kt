@@ -145,6 +145,23 @@ class OtpDatastoreIntegrationTest : KoinTest {
     }
 
     @Test
+    fun `should not mark a superseded OTP code as used`() {
+        val userId = UserId(generateRandomString(10))
+        val expiryTime = LocalDateTime(2023, 1, 1, 1, 1)
+        // what a verification read before a new code was issued for the same user
+        val superseded = OtpCode(code = generateRandomString(6), userId = userId, expiryTime = expiryTime)
+        val latest = OtpCode(code = generateRandomString(6), userId = userId, expiryTime = expiryTime)
+
+        runBlocking {
+            otpDatastore.create(superseded)
+            otpDatastore.create(latest)
+
+            assertThrows<NotFoundException> { otpDatastore.markOtpAsUsed(superseded) }
+            assertDoesNotThrow { otpDatastore.markOtpAsUsed(latest) }
+        }
+    }
+
+    @Test
     fun `should be able to mark an existing OTP record as used`() {
         val code = generateRandomString(6)
         val user = generateRandomString(12)

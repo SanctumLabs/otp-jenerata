@@ -7,6 +7,8 @@ import com.sanctumlabs.otp.datastore.models.OtpTable
 import kotlinx.datetime.toJavaLocalDateTime
 import org.jetbrains.exposed.sql.SortOrder
 import org.jetbrains.exposed.sql.and
+import org.jetbrains.exposed.sql.max
+import org.jetbrains.exposed.sql.select
 import org.jetbrains.exposed.sql.transactions.transaction
 import org.jetbrains.exposed.sql.update
 
@@ -53,10 +55,15 @@ object OtpRepository {
 
     /**
      * Marks the user's unused code as used, in one conditional UPDATE so concurrent verifications cannot both succeed.
+     * Only the user's latest code qualifies, so a code superseded by a newer one after it was read cannot be used.
      * @return the number of rows updated
      */
     suspend fun markAsUsed(code: String, userId: String): Int = dbQuery {
-        OtpTable.update({ (OtpTable.code eq code) and (OtpTable.userId eq userId) and (OtpTable.used eq false) }) {
+        val latestId = OtpTable.slice(OtpTable.id.max()).select { OtpTable.userId eq userId }
+        OtpTable.update({
+            (OtpTable.code eq code) and (OtpTable.userId eq userId) and (OtpTable.used eq false) and
+                (OtpTable.id eqSubQuery latestId)
+        }) {
             it[used] = true
         }
     }
