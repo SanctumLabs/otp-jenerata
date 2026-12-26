@@ -60,12 +60,6 @@ object Dependencies {
 
         const val dotenv = "io.github.cdimascio:dotenv-kotlin:6.4.1"
 
-        // Ref: https://github.com/marcelkliemannel/kotlin-onetimepassword
-        const val otpGenerator = "dev.turingcomplete:kotlin-onetimepassword:2.4.0"
-
-        // Base32 for GoogleAuthenticator secrets; the version kotlin-onetimepassword already brings in
-        const val commonsCodec = "commons-codec:commons-codec:1.15"
-
         // detekt
         const val detektFormatting = "io.gitlab.arturbosch.detekt:detekt-formatting:${Plugins.Detekt.version}"
     }
