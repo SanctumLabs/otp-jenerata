@@ -70,6 +70,13 @@ object DatabaseFactory {
             })
     }
 
+    /**
+     * Runs [block] in a transaction on the database from the latest [init]. The database is passed explicitly:
+     * Exposed otherwise takes it from a per-thread cache that [init] only clears on its own thread, so a request
+     * thread could keep using a pool that a later [init] closed.
+     */
     suspend fun <T> dbQuery(block: suspend () -> T): T =
-        newSuspendedTransaction(Dispatchers.IO) { block() }
+        newSuspendedTransaction(Dispatchers.IO, db = checkNotNull(database) { "DatabaseFactory.init was not called" }) {
+            block()
+        }
 }
