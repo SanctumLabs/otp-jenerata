@@ -38,3 +38,5 @@ buildSrc/build
 .DS_Store
 .env
 .envrc
+# Archify skill, restored by `make diagrams.tools` from skills-lock.json
+/.claude/skills/archify
