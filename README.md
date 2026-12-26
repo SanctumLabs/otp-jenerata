@@ -76,6 +76,10 @@ Callers send `Authorization: Bearer <token>`. The token must be HMAC256-signed w
 
 **Set `JWT_SECRET` in every deployment.** The default in `application.conf` is only for local development.
 
+**Set `GENERATOR_KEY` in every deployment too**, to a long random value kept secret. The TOTP and Google
+generators derive a code from this key, the user ID and the time, so anyone who knows the key can compute a user's
+current code. The default is checked in.
+
 ## Configuration
 
 Settings live in [`app/src/main/resources/application.conf`](app/src/main/resources/application.conf). Each one can be
@@ -85,7 +89,8 @@ overridden with an environment variable:
 |---|---|---|
 | `PORT` | `8080` | HTTP port |
 | `JWT_SECRET`, `JWT_DOMAIN`, `JWT_AUDIENCE`, `JWT_REALM` | dev values | JWT verification |
-| `GENERATOR_KEY` | dev value | server key the codes are derived from |
+| `GENERATOR_KEY` | dev value | server key the codes are derived from; **must be set** |
+| `TBOTP_GENERATOR_KEY`, `HBOTP_GENERATOR_KEY`, `GBOTP_GENERATOR_KEY` | `GENERATOR_KEY` | per-generator key |
 | `GENERATOR_HMAC_ALGORITHM` | `SHA1` | `SHA1`, `SHA256` or `SHA512` |
 | `TBOTP_ENABLED` | `true` | use the time-based generator (TOTP) |
 | `TBOTP_CODE_DIGITS`, `TBOTP_TIME_STEP`, `TBOTP_TIME_STEP_UNIT` | `6`, `5`, `MINUTES` | TOTP code length and lifetime |
