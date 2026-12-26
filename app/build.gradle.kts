@@ -28,7 +28,6 @@ dependencies {
     implementation(Dependencies.Ktor.callLogging)
     implementation(Dependencies.Ktor.callId)
     implementation(Dependencies.Ktor.swagger)
-    implementation(Dependencies.Ktor.sessions)
     implementation(Dependencies.Ktor.auth)
     implementation(Dependencies.Ktor.authJwt)
     implementation(Dependencies.Ktor.netty)

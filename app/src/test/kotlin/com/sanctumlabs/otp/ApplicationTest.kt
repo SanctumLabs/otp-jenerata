@@ -2,9 +2,12 @@ package com.sanctumlabs.otp
 
 import com.sanctumlabs.otp.domain.BaseIntegrationTest
 import com.sanctumlabs.otp.plugins.configureRouting
+import com.sanctumlabs.otp.plugins.configureSecurity
 import com.sanctumlabs.otp.plugins.plugins
 import com.sanctumlabs.otp.utils.testAppConfig
+import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.get
+import io.ktor.client.request.post
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.testing.testApplication
@@ -21,6 +24,7 @@ class ApplicationTest : BaseIntegrationTest() {
         }
 
         application {
+            configureSecurity(this.environment)
             configureRouting()
         }
         client.get("/health").apply {
@@ -40,6 +44,39 @@ class ApplicationTest : BaseIntegrationTest() {
         }
         client.get("/health").apply {
             assertEquals(HttpStatusCode.OK, status)
+        }
+    }
+
+    @Test
+    fun `OTP routes require a valid JWT`() = testApplication {
+        environment {
+            config = testAppConfig
+        }
+
+        application {
+            plugins()
+        }
+        client.post("/api/v1/otp").apply {
+            assertEquals(HttpStatusCode.Unauthorized, status)
+        }
+        client.post("/api/v1/otp/verify") {
+            bearerAuth("not-a-jwt")
+        }.apply {
+            assertEquals(HttpStatusCode.Unauthorized, status)
+        }
+    }
+
+    @Test
+    fun `the demo session route is gone`() = testApplication {
+        environment {
+            config = testAppConfig
+        }
+
+        application {
+            plugins()
+        }
+        client.get("/session/increment").apply {
+            assertEquals(HttpStatusCode.NotFound, status)
         }
     }
 }
