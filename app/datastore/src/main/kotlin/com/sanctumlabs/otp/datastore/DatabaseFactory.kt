@@ -11,6 +11,8 @@ import org.jetbrains.exposed.sql.transactions.experimental.newSuspendedTransacti
 import org.jetbrains.exposed.sql.transactions.transaction
 
 object DatabaseFactory {
+    private const val LEGACY_CODE_UNIQUE_CONSTRAINT = "otps_code_unique"
+
     private var dataSource: HikariDataSource? = null
     private var database: Database? = null
 
@@ -38,6 +40,9 @@ object DatabaseFactory {
             } else {
                 // also adds columns introduced since the table was created (e.g. failed_attempts)
                 SchemaUtils.createMissingTablesAndColumns(OtpTable)
+                // Earlier versions made `code` unique (Exposed creates that as a constraint); codes are short, so
+                // different users can now hold the same one. Exposed never drops constraints, so remove it here.
+                exec("ALTER TABLE ${OtpTable.tableName} DROP CONSTRAINT IF EXISTS $LEGACY_CODE_UNIQUE_CONSTRAINT")
             }
         }
 
