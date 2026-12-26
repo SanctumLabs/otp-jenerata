@@ -173,15 +173,16 @@ class VerifyOtpServiceImplTest {
 
     @Test
     fun `should return FAILED_VERIFICATION and not use the code if the code does not match`() {
-        coEvery { mockDataStore.getLatestOtpCode(any()) } returns validOtpCode()
+        val latest = validOtpCode()
+        coEvery { mockDataStore.getLatestOtpCode(any()) } returns latest
         coJustRun { mockDataStore.recordFailedAttempt(any(), any()) }
 
         assertEquals(OtpVerificationStatus.FAILED_VERIFICATION, verify("654321"))
 
         coVerify(exactly = 0) { mockDataStore.markOtpAsUsed(any()) }
-        // a wrong guess counts against the latest code, with the default limit
+        // a wrong guess counts against the code it was compared with, with the default limit
         coVerify(exactly = 1) {
-            mockDataStore.recordFailedAttempt(UserId("09876"), VerifyOtpServiceImpl.DEFAULT_MAX_ATTEMPTS)
+            mockDataStore.recordFailedAttempt(latest, VerifyOtpServiceImpl.DEFAULT_MAX_ATTEMPTS)
         }
     }
 

@@ -10,6 +10,7 @@ fun mapModelToEntity(otpEntity: OtpEntity): OtpCode {
         code = otpEntity.code,
         userId = UserId(otpEntity.userId),
         expiryTime = otpEntity.expiryTime.toKotlinLocalDateTime(),
-        used = otpEntity.used
+        used = otpEntity.used,
+        id = otpEntity.id.value,
     )
 }

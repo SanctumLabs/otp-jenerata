@@ -5,6 +5,9 @@ import com.sanctumlabs.otp.core.entities.UserId
 import com.sanctumlabs.otp.core.exceptions.DatabaseException
 import com.sanctumlabs.otp.core.exceptions.NotFoundException
 import com.sanctumlabs.otp.datastore.models.OtpEntity
+import com.sanctumlabs.otp.datastore.models.OtpTable
+import org.jetbrains.exposed.dao.id.EntityID
+import io.mockk.every
 import io.mockk.coEvery
 import io.mockk.confirmVerified
 import io.mockk.coVerify
@@ -67,6 +70,7 @@ class OtpDatastoreImplTest {
         )
 
         val mockOtpEntity = mockk<OtpEntity>(relaxed = true)
+        every { mockOtpEntity.id } returns EntityID(1, OtpTable)
 
         coEvery {
             mockOtpRepository.insert(any())
@@ -205,6 +209,7 @@ class OtpDatastoreImplTest {
         val used = false
 
         val mockOtpEntity = mockk<OtpEntity>(relaxed = true)
+        every { mockOtpEntity.id } returns EntityID(1, OtpTable)
 
         coEvery {
             mockOtpEntity.code
@@ -252,6 +257,7 @@ class OtpDatastoreImplTest {
         val used = false
 
         val mockOtpEntity = mockk<OtpEntity>(relaxed = true)
+        every { mockOtpEntity.id } returns EntityID(1, OtpTable)
 
         coEvery {
             mockOtpEntity.code
@@ -298,6 +304,7 @@ class OtpDatastoreImplTest {
         val used = false
 
         val mockOtpEntity = mockk<OtpEntity>(relaxed = true)
+        every { mockOtpEntity.id } returns EntityID(1, OtpTable)
 
         coEvery {
             mockOtpEntity.code
@@ -340,6 +347,7 @@ class OtpDatastoreImplTest {
         val used = false
 
         val mockOtpEntity = mockk<OtpEntity>(relaxed = true)
+        every { mockOtpEntity.id } returns EntityID(1, OtpTable)
 
         coEvery {
             mockOtpEntity.code
@@ -382,6 +390,7 @@ class OtpDatastoreImplTest {
         val used = false
 
         val mockOtpEntity = mockk<OtpEntity>(relaxed = true)
+        every { mockOtpEntity.id } returns EntityID(1, OtpTable)
 
         coEvery {
             mockOtpEntity.code
