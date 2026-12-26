@@ -79,7 +79,7 @@ Callers send `Authorization: Bearer <token>`. The token must be HMAC256-signed w
 ## Configuration
 
 Settings live in [`app/src/main/resources/application.conf`](app/src/main/resources/application.conf). Each one can be
-overridden with an environment variable (or a `.env` file):
+overridden with an environment variable:
 
 | environment variable | default | purpose |
 |---|---|---|
