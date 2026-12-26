@@ -13,4 +13,5 @@ class OtpEntity(id: EntityID<Int>) : IntEntity(id) {
     var createdOn by OtpTable.createdOn
     var updatedOn by OtpTable.updatedOn
     var used by OtpTable.used
+    var failedAttempts by OtpTable.failedAttempts
 }

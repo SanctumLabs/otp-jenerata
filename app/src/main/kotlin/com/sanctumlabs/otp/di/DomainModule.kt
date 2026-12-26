@@ -1,5 +1,6 @@
 package com.sanctumlabs.otp.di
 
+import com.sanctumlabs.otp.config.Config
 import com.sanctumlabs.otp.core.services.CreateOtpService
 import com.sanctumlabs.otp.core.services.OtpCodeGenerator
 import com.sanctumlabs.otp.core.services.VerifyOtpService
@@ -63,5 +64,11 @@ val domainModule = module {
     }
 
     single<CreateOtpService> { CreateOtpServiceImpl(get(), get(qualifier = named(otpCodeGeneratorToUse))) }
-    single<VerifyOtpService> { VerifyOtpServiceImpl(get()) }
+    single<VerifyOtpService> {
+        val maxAttempts = get<Config>().getProperty(
+            "verification.maxAttempts",
+            "${VerifyOtpServiceImpl.DEFAULT_MAX_ATTEMPTS}"
+        ).toInt()
+        VerifyOtpServiceImpl(get(), maxAttempts)
+    }
 }

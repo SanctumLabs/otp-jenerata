@@ -9,5 +9,6 @@ fun Application.plugins() {
     configureLoggingPlugin()
     configureMonitoringPlugin()
     configureSecurity(environment)
+    configureRateLimitPlugin()
     configureRouting()
 }

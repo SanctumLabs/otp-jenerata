@@ -23,6 +23,11 @@ class OtpDatastoreImpl(private val otpRepository: OtpRepository) : OtpDataStore 
         }
     }
 
+    override suspend fun recordFailedAttempt(userId: UserId, maxAttempts: Int) {
+        runCatching { otpRepository.recordFailedAttempt(userId.value, maxAttempts) }
+            .getOrElse { throw DatabaseException("Failed to record a failed attempt for $userId", it) }
+    }
+
     override suspend fun getLatestOtpCode(userId: UserId): OtpCode {
         val otpEntity = otpRepository.findLatestByUserId(userId.value)
             ?: throw NotFoundException("No OTP for $userId")

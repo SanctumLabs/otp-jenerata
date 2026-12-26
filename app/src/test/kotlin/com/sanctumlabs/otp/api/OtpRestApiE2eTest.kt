@@ -13,6 +13,7 @@ import com.sanctumlabs.otp.di.databaseModule
 import com.sanctumlabs.otp.di.domainModule
 import com.sanctumlabs.otp.domain.BaseIntegrationTest
 import com.sanctumlabs.otp.plugins.configureHeadersPlugin
+import com.sanctumlabs.otp.plugins.configureRateLimitPlugin
 import com.sanctumlabs.otp.plugins.configureRouting
 import com.sanctumlabs.otp.plugins.configureSecurity
 import com.sanctumlabs.otp.plugins.configureSerializationPlugin
@@ -69,6 +70,7 @@ class OtpRestApiE2eTest : BaseIntegrationTest(), KoinTest {
                 )
             }
             configureSecurity(this.environment)
+            configureRateLimitPlugin()
             configureRouting()
             configureHeadersPlugin()
             configureSerializationPlugin()
@@ -127,6 +129,7 @@ class OtpRestApiE2eTest : BaseIntegrationTest(), KoinTest {
                 )
             }
             configureSecurity(this.environment)
+            configureRateLimitPlugin()
             configureRouting()
             configureHeadersPlugin()
             configureSerializationPlugin()

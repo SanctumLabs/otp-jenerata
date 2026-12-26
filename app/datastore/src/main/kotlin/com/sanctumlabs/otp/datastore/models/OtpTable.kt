@@ -15,4 +15,6 @@ object OtpTable : IntIdTable(name = "otps") {
     val createdOn: Column<LocalDateTime> = datetime(name = "created_on").defaultExpression(CurrentDateTime)
     val updatedOn: Column<LocalDateTime> = datetime(name = "updated_on").defaultExpression(CurrentDateTime)
     val used: Column<Boolean> = bool(name = "used").default(false)
+    // wrong guesses against this code; reaching the configured maximum also marks it used (see OtpRepository)
+    val failedAttempts: Column<Int> = integer(name = "failed_attempts").default(0)
 }
