@@ -29,7 +29,7 @@ class CreateOtpServiceImplTest {
     @Test
     fun `should throw error if there is a failure generating code`() {
         every {
-            mockOtpGenerator.generate(any())
+            mockOtpGenerator.generate()
         } throws Exception("Failed to generate OTP code")
 
         assertThrows<CreateOtpException> {
@@ -39,7 +39,7 @@ class CreateOtpServiceImplTest {
         }
 
         verify {
-            mockOtpGenerator.generate("123456")
+            mockOtpGenerator.generate()
             mockDataStore wasNot Called
         }
     }
@@ -53,7 +53,7 @@ class CreateOtpServiceImplTest {
         val userId = UserId("123456")
 
         every {
-            mockOtpGenerator.generate(any())
+            mockOtpGenerator.generate()
         } returns generatedCode
 
         coEvery {
@@ -67,7 +67,7 @@ class CreateOtpServiceImplTest {
         }
 
         coVerifySequence {
-            mockOtpGenerator.generate(userId.value)
+            mockOtpGenerator.generate()
             mockDataStore.create(any())
         }
     }

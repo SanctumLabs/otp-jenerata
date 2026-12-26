@@ -15,8 +15,8 @@ Gradle multi-module build, clean-architecture style (see
 - `app/core`: entities (`OtpCode`, `UserId`, statuses), ports
   (`OtpDataStore`), use-case interfaces. No frameworks.
 - `app/domain`: use cases (`CreateOtpServiceImpl`, `VerifyOtpServiceImpl`)
-  and code generators (TOTP, HOTP, Google Authenticator style) built on
-  `kotlin-onetimepassword`.
+  and the code generator (`RandomOtpCodeGenerator`: random digits from
+  `SecureRandom`).
 - `app/datastore`: Exposed + HikariCP implementation of `OtpDataStore`
   (table `otps`).
 - `app/api`: Ktor routes and DTOs (`/api/v1/otp`, `/api/v1/otp/verify`).

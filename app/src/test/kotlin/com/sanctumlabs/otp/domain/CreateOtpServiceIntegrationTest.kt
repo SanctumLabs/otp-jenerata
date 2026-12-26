@@ -1,4 +1,4 @@
-package com.sanctumlabs.otp.domain.gbotp
+package com.sanctumlabs.otp.domain
 
 import com.sanctumlabs.otp.core.entities.UserId
 import com.sanctumlabs.otp.core.ports.OtpDataStore
@@ -7,12 +7,11 @@ import com.sanctumlabs.otp.datastore.OtpDatastoreImpl
 import com.sanctumlabs.otp.datastore.OtpRepository
 import com.sanctumlabs.otp.datastore.models.OtpEntity
 import com.sanctumlabs.otp.datastore.models.OtpTable
-import com.sanctumlabs.otp.domain.BaseIntegrationTest
-import com.sanctumlabs.otp.domain.generators.GoogleCodeGenerator
+import com.sanctumlabs.otp.domain.generators.RandomOtpCodeGenerator
 import com.sanctumlabs.otp.domain.services.CreateOtpServiceImpl
 import com.sanctumlabs.otp.testfixtures.utils.generateRandomString
 import kotlinx.coroutines.runBlocking
-import kotlinx.datetime.toKotlinLocalDateTime
+import kotlinx.datetime.toJavaLocalDateTime
 import org.jetbrains.exposed.sql.transactions.transaction
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
@@ -22,12 +21,13 @@ import org.koin.core.component.inject
 import org.koin.dsl.module
 import org.koin.test.KoinTest
 import org.koin.test.junit5.KoinTestExtension
+import java.time.Duration
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 
 @Tag("integration")
 class CreateOtpServiceIntegrationTest : BaseIntegrationTest(), KoinTest {
-    private val key = generateRandomString()
     private val codeDigits = 6
     private val otpDatastore by inject<OtpDataStore>()
     private val otpRepository by inject<OtpRepository>()
@@ -41,7 +41,7 @@ class CreateOtpServiceIntegrationTest : BaseIntegrationTest(), KoinTest {
             module {
                 single { OtpRepository }
                 single<OtpDataStore> { OtpDatastoreImpl(get()) }
-                single<OtpCodeGenerator> { GoogleCodeGenerator(key) }
+                single<OtpCodeGenerator> { RandomOtpCodeGenerator(codeDigits, Duration.ofMinutes(5)) }
                 single { CreateOtpServiceImpl(get(), get()) }
             })
     }
@@ -75,6 +75,8 @@ class CreateOtpServiceIntegrationTest : BaseIntegrationTest(), KoinTest {
         assertEquals(otpCode.code.length, codeDigits)
         assertEquals(otpCode.used, actual.used)
         assertEquals(otpCode.userId, userId)
-        assertEquals(otpCode.expiryTime, actual.expiryTime.toKotlinLocalDateTime())
+        // PostgreSQL rounds timestamps to microseconds
+        val drift = Duration.between(otpCode.expiryTime.toJavaLocalDateTime(), actual.expiryTime).abs()
+        assertTrue(drift < Duration.ofMillis(1))
     }
 }
