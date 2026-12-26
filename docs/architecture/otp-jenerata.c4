@@ -1,0 +1,85 @@
+// otp-jenerata's structure. Exported to docs/diagrams/ by `make diagrams`; see README.md in this folder.
+// Draw what is on main: one Ktor service in Gradle modules (api, domain, core, datastore), over PostgreSQL.
+
+specification {
+  element person {
+    style {
+      shape person
+    }
+  }
+  element system
+  element component
+  element database {
+    style {
+      shape storage
+    }
+  }
+  element external {
+    style {
+      color secondary
+    }
+  }
+}
+
+model {
+  caller = person 'Calling service' {
+    description 'A backend that holds a JWT, asks for a code for one of its users, sends it to them, then checks what they type'
+  }
+  idp = external 'Token issuer' {
+    description 'Whatever signs the HMAC256 JWTs the caller presents; outside this service'
+  }
+  prometheus = external 'Prometheus' {
+    description 'Scrapes request metrics'
+  }
+
+  otp = system 'otp-jenerata' {
+    description 'Ktor on the JVM, shipped as a Docker image. Clean architecture in Gradle modules'
+
+    guard = component 'JWT check and rate limit' {
+      technology 'Ktor Authentication, RateLimit'
+      description 'Rejects calls without a valid token (401); allows 5 calls per user id per 60 s (429), counted in memory per instance'
+    }
+    api = component 'POST /api/v1/otp and /verify' {
+      technology 'app:api'
+      description 'Issue a code for a user id; check a code for a user id'
+    }
+    create = component 'CreateOtpService' {
+      technology 'app:domain'
+      description 'Random digits from SecureRandom (6 by default), valid for 300 s by default'
+    }
+    verify = component 'VerifyOtpService' {
+      technology 'app:domain'
+      description 'Latest code only, constant-time compare, 3 wrong guesses lock it, used once'
+    }
+    store = component 'OtpDataStore' {
+      technology 'app:core port, Exposed adapter'
+      description 'Conditional UPDATEs make consuming a code and counting a wrong guess atomic'
+    }
+    metrics = component 'Metrics' {
+      technology 'Micrometer'
+      description 'Prometheus format at /metrics-micrometer'
+    }
+  }
+
+  db = database 'PostgreSQL' {
+    description 'Table otps: code, user, expiry, used, failed attempts. Schema created and updated at startup'
+  }
+
+  caller -> otp.guard 'HTTPS + bearer JWT'
+  idp -> caller 'issues tokens'
+  otp.guard -> otp.api 'allowed calls'
+  otp.api -> otp.create 'issue'
+  otp.api -> otp.verify 'check'
+  otp.create -> otp.store 'save'
+  otp.verify -> otp.store 'read latest, mark used or count a miss'
+  otp.store -> db 'SQL'
+  prometheus -> otp.metrics 'scrapes'
+}
+
+views {
+  view index {
+    title 'otp-jenerata: one service over PostgreSQL'
+    include caller, idp, prometheus, otp.guard, otp.api, otp.create, otp.verify, otp.store, otp.metrics, db
+    autoLayout TopBottom
+  }
+}

@@ -1,0 +1,290 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "otp-jenerata: checking a code",
+    "locale": "en",
+    "output": "docs/diagrams/verify.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/SanctumLabs/otp-jenerata",
+      "provider": "github",
+      "revision": "7f826559f5a019172e279f5ce3aa4f0ad9a0145f"
+    },
+    "legend": {
+      "entries": {
+        "dashed": {
+          "label": "only on that outcome"
+        }
+      }
+    }
+  },
+  "participants": [
+    {
+      "id": "caller",
+      "type": "frontend",
+      "label": "Calling service",
+      "sublabel": "holds a JWT",
+      "sources": [
+        {
+          "path": "app/api/src/main/kotlin/com/sanctumlabs/otp/api/OtpRestApi.kt",
+          "line": 39,
+          "end_line": 40
+        }
+      ]
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "POST /api/v1/otp/verify",
+      "sublabel": "JWT check, rate limit",
+      "sources": [
+        {
+          "path": "app/src/main/kotlin/com/sanctumlabs/otp/plugins/Routing.kt",
+          "line": 20,
+          "end_line": 24
+        },
+        {
+          "path": "app/api/src/main/kotlin/com/sanctumlabs/otp/api/OtpRestApi.kt",
+          "line": 39,
+          "end_line": 60
+        }
+      ]
+    },
+    {
+      "id": "verify",
+      "type": "backend",
+      "label": "VerifyOtpService",
+      "sublabel": "3 misses lock a code",
+      "sources": [
+        {
+          "path": "app/domain/src/main/kotlin/com/sanctumlabs/otp/domain/services/VerifyOtpServiceImpl.kt",
+          "line": 17,
+          "end_line": 58
+        }
+      ]
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "PostgreSQL",
+      "sublabel": "table otps",
+      "sources": [
+        {
+          "path": "app/datastore/src/main/kotlin/com/sanctumlabs/otp/datastore/models/OtpTable.kt",
+          "line": 9,
+          "end_line": 20
+        }
+      ]
+    }
+  ],
+  "segments": [
+    {
+      "from": 160,
+      "to": 250,
+      "label": "Admit"
+    },
+    {
+      "from": 260,
+      "to": 530,
+      "label": "Check"
+    },
+    {
+      "from": 540,
+      "to": 640,
+      "label": "Answer"
+    }
+  ],
+  "messages": [
+    {
+      "id": "req",
+      "from": "caller",
+      "to": "api",
+      "y": 180,
+      "label": "{userId, code} + bearer JWT",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "app/api/src/main/kotlin/com/sanctumlabs/otp/api/OtpRestApi.kt",
+          "line": 39
+        },
+        {
+          "path": "app/src/main/kotlin/com/sanctumlabs/otp/plugins/Security.kt",
+          "line": 23,
+          "end_line": 29
+        }
+      ]
+    },
+    {
+      "id": "deny",
+      "from": "api",
+      "to": "caller",
+      "y": 230,
+      "label": "401 or 429",
+      "variant": "dashed",
+      "note": "bad token; over 5 calls per user per 60 s",
+      "citations": [
+        {
+          "path": "app/src/main/kotlin/com/sanctumlabs/otp/plugins/Routing.kt",
+          "line": 20,
+          "end_line": 24
+        },
+        {
+          "path": "app/src/main/kotlin/com/sanctumlabs/otp/plugins/RateLimitPlugin.kt",
+          "line": 36,
+          "end_line": 44
+        }
+      ]
+    },
+    {
+      "id": "exec",
+      "from": "api",
+      "to": "verify",
+      "y": 280,
+      "label": "execute(userId, code)",
+      "variant": "default",
+      "citations": [
+        {
+          "path": "app/api/src/main/kotlin/com/sanctumlabs/otp/api/OtpRestApi.kt",
+          "line": 41
+        },
+        {
+          "path": "app/api/src/main/kotlin/com/sanctumlabs/otp/api/OtpService.kt",
+          "line": 21,
+          "end_line": 27
+        }
+      ]
+    },
+    {
+      "id": "latest",
+      "from": "verify",
+      "to": "db",
+      "y": 330,
+      "label": "user's latest code",
+      "variant": "default",
+      "note": "none: FAILED_VERIFICATION, so users can't be probed",
+      "citations": [
+        {
+          "path": "app/domain/src/main/kotlin/com/sanctumlabs/otp/domain/services/VerifyOtpServiceImpl.kt",
+          "line": 23,
+          "end_line": 24
+        },
+        {
+          "path": "app/datastore/src/main/kotlin/com/sanctumlabs/otp/datastore/OtpRepository.kt",
+          "line": 43,
+          "end_line": 48
+        },
+        {
+          "path": "app/domain/src/main/kotlin/com/sanctumlabs/otp/domain/services/VerifyOtpServiceImpl.kt",
+          "line": 48,
+          "end_line": 49
+        }
+      ]
+    },
+    {
+      "id": "row",
+      "from": "db",
+      "to": "verify",
+      "y": 385,
+      "label": "code, expiry, used",
+      "variant": "return",
+      "note": "compared in constant time",
+      "citations": [
+        {
+          "path": "app/domain/src/main/kotlin/com/sanctumlabs/otp/domain/services/VerifyOtpServiceImpl.kt",
+          "line": 26,
+          "end_line": 30
+        },
+        {
+          "path": "app/domain/src/main/kotlin/com/sanctumlabs/otp/domain/services/VerifyOtpServiceImpl.kt",
+          "line": 51,
+          "end_line": 52
+        }
+      ]
+    },
+    {
+      "id": "miss",
+      "from": "verify",
+      "to": "db",
+      "y": 440,
+      "label": "failed_attempts + 1",
+      "variant": "dashed",
+      "note": "wrong code; at 3 it is marked used",
+      "citations": [
+        {
+          "path": "app/domain/src/main/kotlin/com/sanctumlabs/otp/domain/services/VerifyOtpServiceImpl.kt",
+          "line": 30,
+          "end_line": 33
+        },
+        {
+          "path": "app/datastore/src/main/kotlin/com/sanctumlabs/otp/datastore/OtpRepository.kt",
+          "line": 82,
+          "end_line": 89
+        }
+      ]
+    },
+    {
+      "id": "use",
+      "from": "verify",
+      "to": "db",
+      "y": 500,
+      "label": "UPDATE used = true",
+      "variant": "default",
+      "note": "only if still latest, unused, unexpired",
+      "citations": [
+        {
+          "path": "app/domain/src/main/kotlin/com/sanctumlabs/otp/domain/services/VerifyOtpServiceImpl.kt",
+          "line": 41,
+          "end_line": 46
+        },
+        {
+          "path": "app/datastore/src/main/kotlin/com/sanctumlabs/otp/datastore/OtpRepository.kt",
+          "line": 64,
+          "end_line": 74
+        }
+      ]
+    },
+    {
+      "id": "ok",
+      "from": "api",
+      "to": "caller",
+      "y": 565,
+      "label": "200 VERIFIED",
+      "variant": "return",
+      "citations": [
+        {
+          "path": "app/api/src/main/kotlin/com/sanctumlabs/otp/api/OtpRestApi.kt",
+          "line": 48
+        },
+        {
+          "path": "app/domain/src/main/kotlin/com/sanctumlabs/otp/domain/services/VerifyOtpServiceImpl.kt",
+          "line": 44
+        }
+      ]
+    },
+    {
+      "id": "no",
+      "from": "api",
+      "to": "caller",
+      "y": 620,
+      "label": "200 FAILED_VERIFICATION or CODE_EXPIRED",
+      "variant": "dashed",
+      "citations": [
+        {
+          "path": "app/domain/src/main/kotlin/com/sanctumlabs/otp/domain/services/VerifyOtpServiceImpl.kt",
+          "line": 26,
+          "end_line": 27
+        },
+        {
+          "path": "app/domain/src/main/kotlin/com/sanctumlabs/otp/domain/services/VerifyOtpServiceImpl.kt",
+          "line": 36,
+          "end_line": 39
+        },
+        {
+          "path": "app/domain/src/main/kotlin/com/sanctumlabs/otp/domain/services/VerifyOtpServiceImpl.kt",
+          "line": 45
+        }
+      ]
+    }
+  ]
+}
