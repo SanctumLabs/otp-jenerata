@@ -98,8 +98,8 @@ class OtpDatastoreImplTest {
         )
 
         coEvery {
-            mockOtpRepository.findByCode(any())
-        } returns null
+            mockOtpRepository.markAsUsed(any(), any())
+        } returns 0
 
         assertThrows<NotFoundException> {
             runBlocking {
@@ -108,11 +108,7 @@ class OtpDatastoreImplTest {
         }
 
         coVerify {
-            mockOtpRepository.findByCode(generatedCode)
-        }
-
-        coVerify(exactly = 0) {
-            mockOtpRepository.markAsUsed(any())
+            mockOtpRepository.markAsUsed(generatedCode, otpUserId.value)
         }
 
         confirmVerified(mockOtpRepository)
@@ -132,14 +128,8 @@ class OtpDatastoreImplTest {
             used = used
         )
 
-        val mockOtpEntity = mockk<OtpEntity>(relaxed = true)
-
         coEvery {
-            mockOtpRepository.findByCode(any())
-        } returns mockOtpEntity
-
-        coEvery {
-            mockOtpRepository.markAsUsed(generatedCode)
+            mockOtpRepository.markAsUsed(generatedCode, otpUserId.value)
         } throws Exception("Failed to update otp")
 
         assertThrows<DatabaseException> {
@@ -149,8 +139,7 @@ class OtpDatastoreImplTest {
         }
 
         coVerifySequence {
-            mockOtpRepository.findByCode(generatedCode)
-            mockOtpRepository.markAsUsed(generatedCode)
+            mockOtpRepository.markAsUsed(generatedCode, otpUserId.value)
         }
 
         confirmVerified(mockOtpRepository)
@@ -170,14 +159,8 @@ class OtpDatastoreImplTest {
             used = used
         )
 
-        val mockOtpEntity = mockk<OtpEntity>(relaxed = true)
-
         coEvery {
-            mockOtpRepository.findByCode(any())
-        } returns mockOtpEntity
-
-        coEvery {
-            mockOtpRepository.markAsUsed(any())
+            mockOtpRepository.markAsUsed(any(), any())
         } returns 1
 
         assertDoesNotThrow {
@@ -187,8 +170,7 @@ class OtpDatastoreImplTest {
         }
 
         coVerifySequence {
-            mockOtpRepository.findByCode(generatedCode)
-            mockOtpRepository.markAsUsed(generatedCode)
+            mockOtpRepository.markAsUsed(generatedCode, otpUserId.value)
         }
 
         confirmVerified(mockOtpRepository)
