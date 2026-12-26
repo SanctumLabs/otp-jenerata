@@ -126,7 +126,7 @@ class OtpDatastoreIntegrationTest : KoinTest {
     @Test
     fun `should return the latest OTP code for a user and mark it as used only once`() {
         val userId = UserId(generateRandomString(10))
-        val expiryTime = LocalDateTime(2023, 1, 1, 1, 1)
+        val expiryTime = LocalDateTime(2099, 1, 1, 1, 1)
         val older = OtpCode(code = generateRandomString(6), userId = userId, expiryTime = expiryTime)
         val latest = OtpCode(code = generateRandomString(6), userId = userId, expiryTime = expiryTime)
 
@@ -147,7 +147,7 @@ class OtpDatastoreIntegrationTest : KoinTest {
     @Test
     fun `should not mark a superseded OTP code as used`() {
         val userId = UserId(generateRandomString(10))
-        val expiryTime = LocalDateTime(2023, 1, 1, 1, 1)
+        val expiryTime = LocalDateTime(2099, 1, 1, 1, 1)
         // what a verification read before a new code was issued for the same user
         val superseded = OtpCode(code = generateRandomString(6), userId = userId, expiryTime = expiryTime)
         val latest = OtpCode(code = generateRandomString(6), userId = userId, expiryTime = expiryTime)
@@ -162,11 +162,24 @@ class OtpDatastoreIntegrationTest : KoinTest {
     }
 
     @Test
+    fun `should not mark an expired OTP code as used`() {
+        val userId = UserId(generateRandomString(10))
+        val expiryTime = LocalDateTime(2023, 1, 1, 1, 1)
+        val expired = OtpCode(code = generateRandomString(6), userId = userId, expiryTime = expiryTime)
+
+        runBlocking {
+            otpDatastore.create(expired)
+
+            assertThrows<NotFoundException> { otpDatastore.markOtpAsUsed(expired) }
+        }
+    }
+
+    @Test
     fun `should be able to mark an existing OTP record as used`() {
         val code = generateRandomString(6)
         val user = generateRandomString(12)
         val userId = UserId(user)
-        val expiryTime = LocalDateTime(2023, 1, 1, 1, 1)
+        val expiryTime = LocalDateTime(2099, 1, 1, 1, 1)
         val used = false
         val otpCode = OtpCode(code = code, userId = userId, expiryTime = expiryTime, used = used)
 

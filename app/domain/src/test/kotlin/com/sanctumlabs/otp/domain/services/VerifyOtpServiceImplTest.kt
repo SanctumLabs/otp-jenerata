@@ -16,7 +16,6 @@ import kotlinx.datetime.toKotlinLocalDateTime
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertDoesNotThrow
-import org.junit.jupiter.api.assertThrows
 import java.time.LocalDateTime
 import kotlin.test.assertEquals
 
@@ -26,7 +25,7 @@ class VerifyOtpServiceImplTest {
     private val coVerifyOtpService = VerifyOtpServiceImpl(mockDataStore)
 
     @Test
-    fun `should throw NotFoundException if OTP can not be found`() {
+    fun `should return FAILED_VERIFICATION if the user has no OTP code`() {
         coEvery {
             mockDataStore.getLatestOtpCode(any())
         } throws NotFoundException("OTP code not found")
@@ -36,11 +35,9 @@ class VerifyOtpServiceImplTest {
             userId = UserId("09876")
         )
 
-        assertThrows<NotFoundException> {
-            runBlocking {
-                coVerifyOtpService.execute(request)
-            }
-        }
+        val actual = runBlocking { coVerifyOtpService.execute(request) }
+
+        assertEquals(OtpVerificationStatus.FAILED_VERIFICATION, actual)
 
         coVerify {
             mockDataStore.getLatestOtpCode(request.userId)

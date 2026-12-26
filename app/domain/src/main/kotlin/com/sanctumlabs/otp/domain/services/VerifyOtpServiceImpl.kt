@@ -2,7 +2,6 @@ package com.sanctumlabs.otp.domain.services
 
 import com.sanctumlabs.otp.core.entities.OtpVerificationStatus
 import com.sanctumlabs.otp.core.entities.VerifyOtpCode
-import com.sanctumlabs.otp.core.exceptions.NotFoundException
 import com.sanctumlabs.otp.core.ports.OtpDataStore
 import com.sanctumlabs.otp.core.services.VerifyOtpService
 import kotlinx.datetime.Clock
@@ -18,7 +17,7 @@ import java.security.MessageDigest
 class VerifyOtpServiceImpl(private val dataStore: OtpDataStore) : VerifyOtpService {
 
     override suspend fun execute(request: VerifyOtpCode): OtpVerificationStatus = runCatching {
-        // throws NotFoundException if the user has no code
+        // throws NotFoundException if the user has no code; handled below as a failed verification
         val otpCode = dataStore.getLatestOtpCode(request.userId)
 
         if (otpCode.used || !constantTimeEquals(otpCode.code, request.otpCode)) {
@@ -37,12 +36,8 @@ class VerifyOtpServiceImpl(private val dataStore: OtpDataStore) : VerifyOtpServi
                 onFailure = { OtpVerificationStatus.FAILED_VERIFICATION }
             )
     }
-        .getOrElse {
-            when (it) {
-                is NotFoundException -> throw it
-                else -> OtpVerificationStatus.FAILED_VERIFICATION
-            }
-        }
+        // no code on record fails like a wrong code, so the response doesn't reveal which users have codes
+        .getOrElse { OtpVerificationStatus.FAILED_VERIFICATION }
 
     private fun constantTimeEquals(expected: String, actual: String): Boolean =
         MessageDigest.isEqual(expected.toByteArray(Charsets.UTF_8), actual.toByteArray(Charsets.UTF_8))
