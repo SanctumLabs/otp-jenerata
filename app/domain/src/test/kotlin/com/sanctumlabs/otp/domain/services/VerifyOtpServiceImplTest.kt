@@ -16,7 +16,6 @@ import kotlinx.datetime.toKotlinLocalDateTime
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertDoesNotThrow
-import org.junit.jupiter.api.assertThrows
 import java.time.LocalDateTime
 import kotlin.test.assertEquals
 
@@ -26,9 +25,9 @@ class VerifyOtpServiceImplTest {
     private val coVerifyOtpService = VerifyOtpServiceImpl(mockDataStore)
 
     @Test
-    fun `should throw NotFoundException if OTP can not be found`() {
+    fun `should return FAILED_VERIFICATION if the user has no OTP code`() {
         coEvery {
-            mockDataStore.getOtpCode(any())
+            mockDataStore.getLatestOtpCode(any())
         } throws NotFoundException("OTP code not found")
 
         val request = VerifyOtpCode(
@@ -36,14 +35,12 @@ class VerifyOtpServiceImplTest {
             userId = UserId("09876")
         )
 
-        assertThrows<NotFoundException> {
-            runBlocking {
-                coVerifyOtpService.execute(request)
-            }
-        }
+        val actual = runBlocking { coVerifyOtpService.execute(request) }
+
+        assertEquals(OtpVerificationStatus.FAILED_VERIFICATION, actual)
 
         coVerify {
-            mockDataStore.getOtpCode(request.otpCode)
+            mockDataStore.getLatestOtpCode(request.userId)
         }
     }
 
@@ -59,10 +56,8 @@ class VerifyOtpServiceImplTest {
             expiryTime = expiryTime
         )
 
-        val updatedOtpCode = otpCode.copy(used = true)
-
         coEvery {
-            mockDataStore.getOtpCode(any())
+            mockDataStore.getLatestOtpCode(any())
         } returns otpCode
 
         coJustRun {
@@ -83,8 +78,8 @@ class VerifyOtpServiceImplTest {
         assertEquals(OtpVerificationStatus.VERIFIED, actual)
 
         coVerify {
-            mockDataStore.getOtpCode(request.otpCode)
-            mockDataStore.markOtpAsUsed(updatedOtpCode)
+            mockDataStore.getLatestOtpCode(request.userId)
+            mockDataStore.markOtpAsUsed(otpCode)
         }
     }
 
@@ -101,7 +96,7 @@ class VerifyOtpServiceImplTest {
         )
 
         coEvery {
-            mockDataStore.getOtpCode(any())
+            mockDataStore.getLatestOtpCode(any())
         } returns otpCode
 
         val request = VerifyOtpCode(
@@ -118,7 +113,7 @@ class VerifyOtpServiceImplTest {
         assertEquals(OtpVerificationStatus.CODE_EXPIRED, actual)
 
         coVerify {
-            mockDataStore.getOtpCode(request.otpCode)
+            mockDataStore.getLatestOtpCode(request.userId)
         }
 
         coVerify(exactly = 0) {
@@ -137,10 +132,9 @@ class VerifyOtpServiceImplTest {
             userId = userId,
             expiryTime = expiryTime
         )
-        val updatedOtpCode = otpCode.copy(used = true)
 
         coEvery {
-            mockDataStore.getOtpCode(any())
+            mockDataStore.getLatestOtpCode(any())
         } returns otpCode
 
         coEvery {
@@ -161,8 +155,56 @@ class VerifyOtpServiceImplTest {
         assertEquals(OtpVerificationStatus.FAILED_VERIFICATION, actual)
 
         coVerifySequence {
-            mockDataStore.getOtpCode(request.otpCode)
-            mockDataStore.markOtpAsUsed(updatedOtpCode)
+            mockDataStore.getLatestOtpCode(request.userId)
+            mockDataStore.markOtpAsUsed(otpCode)
         }
+    }
+
+    private fun validOtpCode(code: String = "123456", used: Boolean = false) = OtpCode(
+        code = code,
+        userId = UserId("09876"),
+        expiryTime = LocalDateTime.now().plusMinutes(5).toKotlinLocalDateTime(),
+        used = used
+    )
+
+    private fun verify(code: String): OtpVerificationStatus = runBlocking {
+        coVerifyOtpService.execute(VerifyOtpCode(otpCode = code, userId = UserId("09876")))
+    }
+
+    @Test
+    fun `should return FAILED_VERIFICATION and not use the code if the code does not match`() {
+        coEvery { mockDataStore.getLatestOtpCode(any()) } returns validOtpCode()
+
+        assertEquals(OtpVerificationStatus.FAILED_VERIFICATION, verify("654321"))
+
+        coVerify(exactly = 0) { mockDataStore.markOtpAsUsed(any()) }
+    }
+
+    @Test
+    fun `should return FAILED_VERIFICATION if the code was already used`() {
+        coEvery { mockDataStore.getLatestOtpCode(any()) } returns validOtpCode(used = true)
+
+        assertEquals(OtpVerificationStatus.FAILED_VERIFICATION, verify("123456"))
+
+        coVerify(exactly = 0) { mockDataStore.markOtpAsUsed(any()) }
+    }
+
+    @Test
+    fun `should return FAILED_VERIFICATION if a concurrent request used the code first`() {
+        coEvery { mockDataStore.getLatestOtpCode(any()) } returns validOtpCode()
+        coEvery { mockDataStore.markOtpAsUsed(any()) } throws NotFoundException("No unused OTP")
+
+        assertEquals(OtpVerificationStatus.FAILED_VERIFICATION, verify("123456"))
+    }
+
+    @Test
+    fun `should look the code up by user, not by code value`() {
+        coEvery { mockDataStore.getLatestOtpCode(any()) } returns validOtpCode()
+        coJustRun { mockDataStore.markOtpAsUsed(any()) }
+
+        assertEquals(OtpVerificationStatus.VERIFIED, verify("123456"))
+
+        coVerify(exactly = 1) { mockDataStore.getLatestOtpCode(UserId("09876")) }
+        coVerify(exactly = 0) { mockDataStore.getOtpCode(any()) }
     }
 }
