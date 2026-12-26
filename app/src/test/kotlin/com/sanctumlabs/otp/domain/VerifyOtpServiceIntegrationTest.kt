@@ -4,7 +4,6 @@ import com.sanctumlabs.otp.core.entities.OtpCode
 import com.sanctumlabs.otp.core.entities.OtpVerificationStatus
 import com.sanctumlabs.otp.core.entities.UserId
 import com.sanctumlabs.otp.core.entities.VerifyOtpCode
-import com.sanctumlabs.otp.core.exceptions.NotFoundException
 import com.sanctumlabs.otp.core.ports.OtpDataStore
 import com.sanctumlabs.otp.datastore.OtpDatastoreImpl
 import com.sanctumlabs.otp.datastore.OtpRepository
@@ -23,7 +22,6 @@ import org.jetbrains.exposed.sql.transactions.transaction
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertDoesNotThrow
-import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.RegisterExtension
 import org.koin.core.component.inject
 import org.koin.dsl.module
@@ -142,16 +140,38 @@ class VerifyOtpServiceIntegrationTest : BaseIntegrationTest(), KoinTest {
     }
 
     @Test
-    fun `should throw NotFoundException if OTP can not be found`() {
+    fun `should return FAILED_VERIFICATION if the user has no OTP code`() {
         val request = VerifyOtpCode(
             otpCode = "123456",
             userId = UserId("09876")
         )
 
-        assertThrows<NotFoundException> {
-            runBlocking {
-                verifyOtpService.execute(request)
-            }
+        val actual = runBlocking { verifyOtpService.execute(request) }
+
+        assertEquals(OtpVerificationStatus.FAILED_VERIFICATION, actual)
+    }
+
+    @Test
+    fun `should verify a code only once and only for the user it was issued to`() {
+        val expiryTime = Clock.System.now().plus(1.days).toLocalDateTime(TimeZone.currentSystemDefault())
+        val owner = UserId("owner-${generateRandomString(12)}")
+        val otherUser = UserId("other-${generateRandomString(12)}")
+        // fixed, distinct codes: random ones could collide, and the other user's code would then legitimately verify
+        val code = "111111"
+
+        runBlocking {
+            otpRepository.insert(OtpCode(code = code, userId = owner, expiryTime = expiryTime))
+            otpRepository.insert(OtpCode(code = "222222", userId = otherUser, expiryTime = expiryTime))
+
+            assertEquals(
+                OtpVerificationStatus.FAILED_VERIFICATION,
+                verifyOtpService.execute(VerifyOtpCode(otpCode = code, userId = otherUser))
+            )
+            assertEquals(OtpVerificationStatus.VERIFIED, verifyOtpService.execute(VerifyOtpCode(code, owner)))
+            assertEquals(
+                OtpVerificationStatus.FAILED_VERIFICATION,
+                verifyOtpService.execute(VerifyOtpCode(code, owner))
+            )
         }
     }
 }
