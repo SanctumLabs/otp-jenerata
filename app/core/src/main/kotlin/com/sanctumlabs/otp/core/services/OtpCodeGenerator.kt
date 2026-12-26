@@ -14,8 +14,9 @@ data class GeneratedOtpCode(
 interface OtpCodeGenerator {
 
     /**
-     * @param value [String] Value to generate OTP code for
-     * @return [GeneratedOtpCode] Generated OTP code for given value
+     * Generates a new code. Codes don't depend on the user: the service stores each code it issues and checks
+     * submissions against the stored value, so a code only has to be unpredictable.
+     * @return [GeneratedOtpCode] a new code and when it expires
      */
-    fun generate(value: String): GeneratedOtpCode
+    fun generate(): GeneratedOtpCode
 }

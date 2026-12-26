@@ -16,7 +16,7 @@ class CreateOtpServiceImpl(
 
     override suspend fun execute(request: UserId): OtpCode {
         return runCatching {
-            val generatedCode = otpGenerator.generate(request.value)
+            val generatedCode = otpGenerator.generate()
             val (code, expiryTime) = generatedCode
 
             OtpCode(code = code, userId = request, expiryTime = expiryTime)

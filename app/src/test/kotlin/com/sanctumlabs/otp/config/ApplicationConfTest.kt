@@ -21,22 +21,22 @@ class ApplicationConfTest {
             mapOf(
                 "JWT_SECRET" to "jwt-secret-from-env",
                 "DATABASE_NAME" to "db-from-env",
-                "GBOTP_ENABLED" to "true",
-                "GENERATOR_HMAC_ALGORITHM" to "SHA512",
+                "OTP_CODE_DIGITS" to "8",
+                "OTP_VALIDITY_SECONDS" to "60",
             )
         )
 
         assertEquals("jwt-secret-from-env", config.getString("jwt.secret"))
         assertEquals("db-from-env", config.getString("database.name"))
-        assertEquals("true", config.getString("generators.gbotp.enabled"))
-        assertEquals("SHA512", config.getString("generators.tbotp.hmacAlgorithm"))
-        assertEquals("SHA512", config.getString("generators.hbotp.hmacAlgorithm"))
+        assertEquals(8, config.getInt("generator.codeDigits"))
+        assertEquals(60, config.getInt("generator.validitySeconds"))
     }
 
     @Test
-    fun `TBOTP_ENABLED does not enable the Google generator`() {
-        val config = load(mapOf("TBOTP_ENABLED" to "true"))
+    fun `codes default to six digits valid for five minutes`() {
+        val config = load()
 
-        assertEquals("false", config.getString("generators.gbotp.enabled"))
+        assertEquals(6, config.getInt("generator.codeDigits"))
+        assertEquals(300, config.getInt("generator.validitySeconds"))
     }
 }

@@ -16,8 +16,9 @@ user typed to be verified. This service does not deliver codes. Codes are stored
 
 ## How it works
 
-- **Generate**: `POST /api/v1/otp` creates a code for the user with the configured generator (time-based TOTP by
-  default), stores it, and returns it with its expiry time.
+- **Generate**: `POST /api/v1/otp` creates a code of random digits from a cryptographically secure source
+  (`SecureRandom`), stores it, and returns it with its expiry time. Codes aren't derived from the user, the time or a
+  key, so knowing a user ID doesn't help predict one.
 - **Verify**: `POST /api/v1/otp/verify` checks a code against the user's **latest** code only. A code verifies at most
   once. Codes are compared in constant time. Verification fails if the code is wrong, already used, locked or expired.
 - **Attempt limit**: each wrong guess counts against the user's latest code. After `verification.maxAttempts` wrong
@@ -76,10 +77,6 @@ Callers send `Authorization: Bearer <token>`. The token must be HMAC256-signed w
 
 **Set `JWT_SECRET` in every deployment.** The default in `application.conf` is only for local development.
 
-**Set `GENERATOR_KEY` in every deployment too**, to a long random value kept secret. The TOTP and Google
-generators derive a code from this key, the user ID and the time, so anyone who knows the key can compute a user's
-current code. The default is checked in.
-
 ## Configuration
 
 Settings live in [`app/src/main/resources/application.conf`](app/src/main/resources/application.conf). Each one can be
@@ -89,19 +86,11 @@ overridden with an environment variable:
 |---|---|---|
 | `PORT` | `8080` | HTTP port |
 | `JWT_SECRET`, `JWT_DOMAIN`, `JWT_AUDIENCE`, `JWT_REALM` | dev values | JWT verification |
-| `GENERATOR_KEY` | dev value | server key the codes are derived from; **must be set** |
-| `TBOTP_GENERATOR_KEY`, `HBOTP_GENERATOR_KEY`, `GBOTP_GENERATOR_KEY` | `GENERATOR_KEY` | per-generator key |
-| `GENERATOR_HMAC_ALGORITHM` | `SHA1` | `SHA1`, `SHA256` or `SHA512` |
-| `TBOTP_ENABLED` | `true` | use the time-based generator (TOTP) |
-| `TBOTP_CODE_DIGITS`, `TBOTP_TIME_STEP`, `TBOTP_TIME_STEP_UNIT` | `6`, `5`, `MINUTES` | TOTP code length and lifetime |
-| `HBOTP_ENABLED`, `HBOTP_CODE_DIGITS` | `false`, `6` | HMAC-based generator (HOTP); 30 s lifetime |
-| `GBOTP_ENABLED` | `false` | Google Authenticator-style generator; 30 s lifetime |
+| `OTP_CODE_DIGITS` | `6` | digits in a code, 4 to 9 |
+| `OTP_VALIDITY_SECONDS` | `300` | how long a code stays valid |
 | `OTP_MAX_ATTEMPTS` | `3` | wrong guesses before a code is locked |
 | `OTP_RATE_LIMIT`, `OTP_RATE_LIMIT_PERIOD_SECONDS` | `5`, `60` | requests per user per period |
 | `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_NAME`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`, `DATABASE_URL` | local compose database | PostgreSQL connection |
-
-Only one generator is used. TOTP takes precedence when enabled, so set `TBOTP_ENABLED=false` to use HOTP or the Google
-generator.
 
 ## Getting started
 
@@ -145,7 +134,7 @@ Gradle multi-module project in a clean-architecture layout. See [docs/Architectu
 [AGENTS.md](./AGENTS.md).
 
 - `app/core`: entities, ports, use-case interfaces
-- `app/domain`: use cases and code generators
+- `app/domain`: use cases and the code generator
 - `app/datastore`: PostgreSQL storage (Exposed, HikariCP)
 - `app/api`: HTTP routes and DTOs
 - `app`: the runnable Ktor application (plugins, DI, configuration)
@@ -156,9 +145,8 @@ Gradle multi-module project in a clean-architecture layout. See [docs/Architectu
 2. [Ktor](https://ktor.io/) - Web framework
 3. [Exposed](https://github.com/JetBrains/Exposed) and [PostgreSQL](https://www.postgresql.org/) - Storage
 4. [Koin](https://insert-koin.io/) - Dependency injection
-5. [kotlin-onetimepassword](https://github.com/marcelkliemannel/kotlin-onetimepassword) - OTP algorithms
-6. [Gradle](https://gradle.org) - Build tool
-7. [Detekt](https://detekt.dev/) - Static analysis
-8. [JUnit 5](https://junit.org/junit5/), [MockK](https://mockk.io/) and [Testcontainers](https://testcontainers.com/) -
+5. [Gradle](https://gradle.org) - Build tool
+6. [Detekt](https://detekt.dev/) - Static analysis
+7. [JUnit 5](https://junit.org/junit5/), [MockK](https://mockk.io/) and [Testcontainers](https://testcontainers.com/) -
    Tests
-9. [JaCoCo](https://www.jacoco.org/jacoco/) - Test coverage
+8. [JaCoCo](https://www.jacoco.org/jacoco/) - Test coverage

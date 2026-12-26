@@ -7,7 +7,7 @@ import org.jetbrains.exposed.sql.javatime.datetime
 import java.time.LocalDateTime
 
 object OtpTable : IntIdTable(name = "otps") {
-    // Not unique: codes are short, so different users (or one user re-requesting a TOTP code) can get the same value
+    // Not unique: codes are short random digits, so different users can get the same value
     val code: Column<String> = varchar("code", length = 10)
     val userId: Column<String> = varchar(name = "user_id", length = 255).index()
     val expiryTime: Column<LocalDateTime> = datetime(name = "expiry_time")
