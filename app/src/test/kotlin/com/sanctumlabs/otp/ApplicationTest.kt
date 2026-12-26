@@ -3,8 +3,11 @@ package com.sanctumlabs.otp
 import com.sanctumlabs.otp.domain.BaseIntegrationTest
 import com.sanctumlabs.otp.plugins.configureRateLimitPlugin
 import com.sanctumlabs.otp.plugins.configureRouting
+import com.sanctumlabs.otp.plugins.configureSecurity
 import com.sanctumlabs.otp.plugins.plugins
 import com.sanctumlabs.otp.utils.testAppConfig
+import com.sanctumlabs.otp.utils.testJwtToken
+import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.get
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import io.ktor.server.config.MapApplicationConfig
@@ -28,6 +31,7 @@ class ApplicationTest : BaseIntegrationTest() {
         }
 
         application {
+            configureSecurity(this.environment)
             configureRateLimitPlugin()
             configureRouting()
         }
@@ -70,6 +74,7 @@ class ApplicationTest : BaseIntegrationTest() {
 
         suspend fun verify(userId: String) = client.post("/api/v1/otp/verify") {
             contentType(ContentType.Application.Json)
+            bearerAuth(testJwtToken())
             setBody("""{"userId":"$userId","code":"123456"}""")
         }.status
 
@@ -78,5 +83,38 @@ class ApplicationTest : BaseIntegrationTest() {
         assertEquals(HttpStatusCode.TooManyRequests, verify("alice"))
         // another user has their own allowance
         assertNotEquals(HttpStatusCode.TooManyRequests, verify("bob"))
+    }
+
+    @Test
+    fun `OTP routes require a valid JWT`() = testApplication {
+        environment {
+            config = testAppConfig
+        }
+
+        application {
+            plugins()
+        }
+        client.post("/api/v1/otp").apply {
+            assertEquals(HttpStatusCode.Unauthorized, status)
+        }
+        client.post("/api/v1/otp/verify") {
+            bearerAuth("not-a-jwt")
+        }.apply {
+            assertEquals(HttpStatusCode.Unauthorized, status)
+        }
+    }
+
+    @Test
+    fun `the demo session route is gone`() = testApplication {
+        environment {
+            config = testAppConfig
+        }
+
+        application {
+            plugins()
+        }
+        client.get("/session/increment").apply {
+            assertEquals(HttpStatusCode.NotFound, status)
+        }
     }
 }

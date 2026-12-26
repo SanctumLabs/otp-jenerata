@@ -10,7 +10,6 @@ object Dependencies {
         const val callLogging = "io.ktor:ktor-server-call-logging-jvm:$version"
         const val callId = "io.ktor:ktor-server-call-id-jvm:$version"
         const val swagger = "io.ktor:ktor-server-swagger:$version"
-        const val sessions = "io.ktor:ktor-server-sessions-jvm:$version"
         const val auth = "io.ktor:ktor-server-auth-jvm:$version"
         const val authJwt = "io.ktor:ktor-server-auth-jwt-jvm:$version"
         const val netty = "io.ktor:ktor-server-netty-jvm:$version"
@@ -63,6 +62,9 @@ object Dependencies {
 
         // Ref: https://github.com/marcelkliemannel/kotlin-onetimepassword
         const val otpGenerator = "dev.turingcomplete:kotlin-onetimepassword:2.4.0"
+
+        // Base32 for GoogleAuthenticator secrets; the version kotlin-onetimepassword already brings in
+        const val commonsCodec = "commons-codec:commons-codec:1.15"
 
         // detekt
         const val detektFormatting = "io.gitlab.arturbosch.detekt:detekt-formatting:${Plugins.Detekt.version}"

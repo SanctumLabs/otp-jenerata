@@ -7,161 +7,158 @@
 [![License](https://img.shields.io/github/license/sanctumlabs/otp-jenerata)](https://github.com/sanctumlabs/otp-jenerata/blob/main/.github/LICENSE)
 [![Version](https://img.shields.io/github/v/release/sanctumlabs/otp-jenereta?color=%235351FB&label=version)](https://github.com/sanctumlabs/otp-jenerata/releases)
 [![Codacy Badge](https://app.codacy.com/project/badge/Grade/084c8c187fb3410bbf8987e3e99e5922)](https://app.codacy.com/gh/SanctumLabs/otp-jenerata/dashboard?utm_source=gh&utm_medium=referral&utm_content=&utm_campaign=Badge_grade)
-[![Kotlin Version](https://img.shields.io/badge/Kotlin-1.8.21-blue.svg)](https://kotlinlang.org)
+[![Kotlin Version](https://img.shields.io/badge/Kotlin-2.4.21-blue.svg)](https://kotlinlang.org)
 
-Backend API service for One Time Password generation.
+Backend API service that issues one-time passwords (OTPs) for a user ID and verifies them.
 
-## Getting Started
+A calling service asks for a code for a user, delivers it to the user itself (SMS, email, ...), then sends back what the
+user typed to be verified. This service does not deliver codes. Codes are stored in PostgreSQL.
 
-These instructions will get you a copy of the project up and running on your local machine for development and testing
-purposes.
+## How it works
 
-### Pre-requisites
+- **Generate**: `POST /api/v1/otp` creates a code for the user with the configured generator (time-based TOTP by
+  default), stores it, and returns it with its expiry time.
+- **Verify**: `POST /api/v1/otp/verify` checks a code against the user's **latest** code only. A code verifies at most
+  once. Codes are compared in constant time. Verification fails if the code is wrong, already used, locked or expired.
+- **Attempt limit**: each wrong guess counts against the user's latest code. After `verification.maxAttempts` wrong
+  guesses (3 by default) that code is locked; request a new one.
+- **Rate limit**: both endpoints are limited per `userId` (5 requests per 60 seconds by default); excess requests get
+  `429 Too Many Requests`. Counters are kept in memory, per instance.
+- **Authentication**: both endpoints require a JWT bearer token (see [Authentication](#authentication)). `/health` is
+  open.
 
-The preferred IDE of choice is [IntelliJ](https://www.jetbrains.com/idea/), although any other editor or IDE can be used
-for development.
+## API
 
-1. [Gradle](https://gradle.org/)
+### `POST /api/v1/otp`
 
-This is the build tool that is used to handle dependencies and configurations. You can use
-the [gradle wrapper](./gradlew) (for UNIX based systems) or [gradlew bat](./gradlew.bat)
-for Windows based systems to handle dependency management and tasks. This wrapper will handle using the correct version
-for the project. However, gradle itself can still be downloaded and used(just use version 4.9+ :D )
+```json
+{ "userId": "alice" }
+```
 
-2. [Java](https://www.oracle.com/java/), [Kotlin](https://kotlinlang.org)
+`201 Created`:
 
-Kotlin is the preferred language used to build this service due to its interoperability with Java as well as the added
-features
-it comes bundled with. However, since it compiles down to Java which will then run on JVM, you need to have JAVA_HOME
-set up on
-your local development machine. Install Java onto your local development environment. You can easily install Java and
-Kotlin
-with a nifty tool [sdkman](https://sdkman.io/) which will handle all that for you.
+```json
+{ "userId": "alice", "code": "173262", "expiryTime": "2026-12-24T22:25:09" }
+```
 
-3. [Docker](https://www.docker.com/)
+### `POST /api/v1/otp/verify`
 
-Docker will handle building an image for this service which will be used in the production environment to build
-containers. This allows
-us to create a deployable and easily configurable application that can run on any environment(well, almost).
+```json
+{ "userId": "alice", "code": "173262" }
+```
 
-### Installing
+`200 OK`:
 
-Getting up and running should be a simple step. Ensure you have the following setup:
+```json
+{ "userId": "alice", "code": "173262", "status": "VERIFIED" }
+```
 
-1. __Dependencies installed using gradle__:
+`status` is one of:
 
-   This can be done as follows:
+| status                | meaning                                                                            |
+|-----------------------|------------------------------------------------------------------------------------|
+| `VERIFIED`            | the code was the user's latest, unused, unexpired code; it is now used             |
+| `FAILED_VERIFICATION` | wrong code, already used, locked after too many attempts, or no code for this user |
+| `CODE_EXPIRED`        | the code matched but has expired                                                   |
 
-    ```bash
-    ./gradlew check
-    ```
+Other responses: `401` (missing or invalid JWT), `429` (rate limit), `500` with `{"message": ...}` on unexpected
+errors.
 
-   > This is a verification task, however, if this is the first time running any gradle task, the dependencies will be
-   downloaded and
-   > and set in the gradle home directory for caching(this will be located in the .gradle directory of you user home)
+### Other endpoints
 
-These should get you setup and up and running.
+- `GET /health`: returns `Healthy`. No authentication.
+- `GET /metrics-micrometer`: Prometheus metrics.
+
+## Authentication
+
+Callers send `Authorization: Bearer <token>`. The token must be HMAC256-signed with `jwt.secret`, with issuer
+`jwt.domain` and audience `jwt.audience`.
+
+**Set `JWT_SECRET` in every deployment.** The default in `application.conf` is only for local development.
+
+**Set `GENERATOR_KEY` in every deployment too**, to a long random value kept secret. The TOTP and Google
+generators derive a code from this key, the user ID and the time, so anyone who knows the key can compute a user's
+current code. The default is checked in.
+
+## Configuration
+
+Settings live in [`app/src/main/resources/application.conf`](app/src/main/resources/application.conf). Each one can be
+overridden with an environment variable:
+
+| environment variable | default | purpose |
+|---|---|---|
+| `PORT` | `8080` | HTTP port |
+| `JWT_SECRET`, `JWT_DOMAIN`, `JWT_AUDIENCE`, `JWT_REALM` | dev values | JWT verification |
+| `GENERATOR_KEY` | dev value | server key the codes are derived from; **must be set** |
+| `TBOTP_GENERATOR_KEY`, `HBOTP_GENERATOR_KEY`, `GBOTP_GENERATOR_KEY` | `GENERATOR_KEY` | per-generator key |
+| `GENERATOR_HMAC_ALGORITHM` | `SHA1` | `SHA1`, `SHA256` or `SHA512` |
+| `TBOTP_ENABLED` | `true` | use the time-based generator (TOTP) |
+| `TBOTP_CODE_DIGITS`, `TBOTP_TIME_STEP`, `TBOTP_TIME_STEP_UNIT` | `6`, `5`, `MINUTES` | TOTP code length and lifetime |
+| `HBOTP_ENABLED`, `HBOTP_CODE_DIGITS` | `false`, `6` | HMAC-based generator (HOTP); 30 s lifetime |
+| `GBOTP_ENABLED` | `false` | Google Authenticator-style generator; 30 s lifetime |
+| `OTP_MAX_ATTEMPTS` | `3` | wrong guesses before a code is locked |
+| `OTP_RATE_LIMIT`, `OTP_RATE_LIMIT_PERIOD_SECONDS` | `5`, `60` | requests per user per period |
+| `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_NAME`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`, `DATABASE_URL` | local compose database | PostgreSQL connection |
+
+Only one generator is used. TOTP takes precedence when enabled, so set `TBOTP_ENABLED=false` to use HOTP or the Google
+generator.
+
+## Getting started
+
+Prerequisites:
+
+1. JDK 17 or newer to run Gradle (the wrapper is Gradle 9; the bytecode targets Java 11). Use `./gradlew`.
+2. [Docker](https://www.docker.com/), for the local database and the integration tests (Testcontainers).
+
+Run the service against a local PostgreSQL:
+
+```bash
+docker compose up -d
+./gradlew :app:run
+```
+
+It listens on port 8080. The schema is created (and missing columns added) on startup.
 
 ## Running tests
 
-There are 3 types of tests that can be run; `unit tests`, `integration tests` & `end to end tests`. These can be run
-like below:
-
-```shell
-./gradlew unittests
-```
-
-> Will run unit tests
-
-```shell
-./gradlew integrationtests
-```
-
-> Will run integration tests, ensure that you have Docker installed, as this will require docker to run.
-
-
-Lastly, end to end tests. In order to run this kind of test, the database has to be running. This can be run using
-Docker or using a local installation of the database. This example uses docker:
-
-```shell
+```bash
+./gradlew unittests          # unit tests, no Docker needed
+./gradlew integrationtests   # integration tests, needs Docker (Testcontainers)
 docker compose up -d
-./gradlew e2e
+./gradlew e2e                # end-to-end tests, need the compose database
+./gradlew detekt             # lint
 ```
 
-> This will run End to end tests. Or the `docker compose up` command can be run in a separate terminal session.
+`./gradlew test` runs all three. `./gradlew jacocoTestReport` writes a coverage report.
 
-All tests can be run however, using the below command:
+## Docker image
 
 ```bash
-docker compose up -d
-./gradlew test
+docker build -t otp-jenerata .
 ```
 
-Run a test coverage report with:
-
-```bash
-./gradlew jacocoTestReport
-```
-
-> Generates a coverage report with [JaCoCo](http://www.eclemma.org/jacoco/)
-
-## Running the application
-
-First you need to have a running mysql instance. This can be done using `docker-compose` command
-
-```bash
-$ docker-compose up
-```
-
-Then you can run the application using the `bootRun` task provided by the Spring plugin.
-
-```bash
-$ ./gradlew :app:run
-```
-
-The jdk version used is `11.0`.
-
-## SonarQube Integration
-
-To check quality, maintainability & vulnerability of the code, [SonarQube](https://docs.sonarqube.org/latest/) has been
-used to scan. This is done with the help
-of [SonarQube's Gradle Plugin](https://docs.sonarqube.org/latest/analysis/scan/sonarscanner-for-gradle/).
-To test this locally, there is a [docker-compose file](./docker-compose-sonar.yml) that can start a local installation
-of SonarQube in a Docker container.
-
-Start this with:
-
-```bash
-docker-compose -f docker-compose-sonar.yml up
-```
-
-> Note, ensure you have docker-compose already installed
-
-Afterwards in the root of the project run:
-
-```bash
-./gradlew sonarqube
-```
-
-This will then generate the report on SonarQube which can be accessed [here](http://localhost:9000/)(assuming you have a
-running docker container of SonarQube.
-
-Local credentials are:
-
-```
-username: admin
-password: admin
-```
+The image builds with the Gradle wrapper on JDK 17 and runs on a JRE 17 image as a non-root user.
 
 ## Architecture
 
-Detailed instructions on architecture can be found [here](./docs/Architecture.md)
+Gradle multi-module project in a clean-architecture layout. See [docs/Architecture.md](./docs/Architecture.md) and
+[AGENTS.md](./AGENTS.md).
+
+- `app/core`: entities, ports, use-case interfaces
+- `app/domain`: use cases and code generators
+- `app/datastore`: PostgreSQL storage (Exposed, HikariCP)
+- `app/api`: HTTP routes and DTOs
+- `app`: the runnable Ktor application (plugins, DI, configuration)
 
 ## Built With
 
 1. [Kotlin](https://kotlinlang.org) - Source language
-2. [Detekt](https://ktlint.github.io/) - Kotlin static code analysis
-3. [Ktor](https://ktor.io/) - Ktor framework
-4. [Gradle](https://gradle.org) - Build and dependency management tool
-5. [JUnit 5](https://junit.org/junit5/) - Test framework
-6. [JaCoCo](http://www.eclemma.org/jacoco/) - Test coverage reporter
+2. [Ktor](https://ktor.io/) - Web framework
+3. [Exposed](https://github.com/JetBrains/Exposed) and [PostgreSQL](https://www.postgresql.org/) - Storage
+4. [Koin](https://insert-koin.io/) - Dependency injection
+5. [kotlin-onetimepassword](https://github.com/marcelkliemannel/kotlin-onetimepassword) - OTP algorithms
+6. [Gradle](https://gradle.org) - Build tool
+7. [Detekt](https://detekt.dev/) - Static analysis
+8. [JUnit 5](https://junit.org/junit5/), [MockK](https://mockk.io/) and [Testcontainers](https://testcontainers.com/) -
+   Tests
+9. [JaCoCo](https://www.jacoco.org/jacoco/) - Test coverage

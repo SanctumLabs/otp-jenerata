@@ -8,4 +8,7 @@ const val DATABASE_DRIVER_CLASS = "org.testcontainers.jdbc.ContainerDatabaseDriv
 const val DATABASE_USERNAME = "otp-user"
 const val DATABASE_PASSWORD = "otp-password"
 const val DATABASE_NAME = "otpdb"
-const val DATABASE_URL = "jdbc:tc:postgresql:///$DATABASE_NAME"
+// Postgres 15, as in docker-compose.yml (without a tag the driver uses 9.6).
+// TC_DAEMON keeps the container up when DatabaseFactory.init closes the last pool to it; without it the
+// Testcontainers driver stops the container and the next test can hit a database that is going away.
+const val DATABASE_URL = "jdbc:tc:postgresql:15:///$DATABASE_NAME?TC_DAEMON=true"
