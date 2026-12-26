@@ -28,8 +28,8 @@ class VerifyOtpServiceImpl(
         }
 
         if (!constantTimeEquals(otpCode.code, request.otpCode)) {
-            // counts against the latest code only; at maxAttempts it is locked (marked used)
-            dataStore.recordFailedAttempt(request.userId, maxAttempts)
+            // counts against the code it was compared with; at maxAttempts that code is locked (marked used)
+            dataStore.recordFailedAttempt(otpCode, maxAttempts)
             return@runCatching OtpVerificationStatus.FAILED_VERIFICATION
         }
 

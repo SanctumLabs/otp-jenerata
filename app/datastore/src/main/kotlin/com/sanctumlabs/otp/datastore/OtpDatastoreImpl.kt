@@ -23,9 +23,10 @@ class OtpDatastoreImpl(private val otpRepository: OtpRepository) : OtpDataStore 
         }
     }
 
-    override suspend fun recordFailedAttempt(userId: UserId, maxAttempts: Int) {
-        runCatching { otpRepository.recordFailedAttempt(userId.value, maxAttempts) }
-            .getOrElse { throw DatabaseException("Failed to record a failed attempt for $userId", it) }
+    override suspend fun recordFailedAttempt(otpCode: OtpCode, maxAttempts: Int) {
+        val id = requireNotNull(otpCode.id) { "Cannot record a failed attempt against an OTP that is not stored" }
+        runCatching { otpRepository.recordFailedAttempt(id, maxAttempts) }
+            .getOrElse { throw DatabaseException("Failed to record a failed attempt for ${otpCode.userId}", it) }
     }
 
     override suspend fun getLatestOtpCode(userId: UserId): OtpCode {

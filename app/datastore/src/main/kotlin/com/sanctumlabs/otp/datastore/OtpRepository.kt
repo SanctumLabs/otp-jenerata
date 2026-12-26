@@ -74,15 +74,13 @@ object OtpRepository {
     }
 
     /**
-     * Counts a wrong guess against the user's latest unused code, in one UPDATE. Reaching [maxAttempts] also sets used,
-     * which locks the code: markAsUsed only consumes unused rows. SET expressions read the row's old values.
+     * Counts a wrong guess against the code in row [id], the one the guess was compared with, in one UPDATE. Binding
+     * to the row means a code issued after the comparison is never charged for it. Reaching [maxAttempts] also sets
+     * used, which locks the code: markAsUsed only consumes unused rows. SET expressions read the row's old values.
      * @return the number of rows updated
      */
-    suspend fun recordFailedAttempt(userId: String, maxAttempts: Int): Int = dbQuery {
-        val latestId = OtpTable.slice(OtpTable.id.max()).select { OtpTable.userId eq userId }
-        OtpTable.update({
-            (OtpTable.userId eq userId) and (OtpTable.used eq false) and (OtpTable.id eqSubQuery latestId)
-        }) {
+    suspend fun recordFailedAttempt(id: Int, maxAttempts: Int): Int = dbQuery {
+        OtpTable.update({ (OtpTable.id eq id) and (OtpTable.used eq false) }) {
             with(SqlExpressionBuilder) {
                 it.update(failedAttempts, failedAttempts + 1)
                 it.update(used, (failedAttempts + 1) greaterEq maxAttempts)

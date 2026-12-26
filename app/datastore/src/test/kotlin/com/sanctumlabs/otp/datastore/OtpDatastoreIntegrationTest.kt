@@ -135,7 +135,9 @@ class OtpDatastoreIntegrationTest : KoinTest {
             otpDatastore.create(latest)
             otpDatastore.getLatestOtpCode(userId)
         }
-        assertEquals(latest, actual)
+        // the stored code also carries its row id
+        assertNotNull(actual.id)
+        assertEquals(latest, actual.copy(id = null))
 
         runBlocking {
             assertDoesNotThrow { otpDatastore.markOtpAsUsed(latest) }
@@ -171,12 +173,14 @@ class OtpDatastoreIntegrationTest : KoinTest {
         runBlocking {
             otpDatastore.create(older)
             otpDatastore.create(latest)
+            // what verification compares a guess with
+            val compared = otpDatastore.getLatestOtpCode(userId)
 
-            otpDatastore.recordFailedAttempt(userId, maxAttempts = 3)
-            otpDatastore.recordFailedAttempt(userId, maxAttempts = 3)
+            otpDatastore.recordFailedAttempt(compared, maxAttempts = 3)
+            otpDatastore.recordFailedAttempt(compared, maxAttempts = 3)
             assertEquals(false, otpDatastore.getLatestOtpCode(userId).used)
 
-            otpDatastore.recordFailedAttempt(userId, maxAttempts = 3)
+            otpDatastore.recordFailedAttempt(compared, maxAttempts = 3)
             assertEquals(true, otpDatastore.getLatestOtpCode(userId).used)
             assertThrows<NotFoundException> { otpDatastore.markOtpAsUsed(latest) }
         }
@@ -187,6 +191,29 @@ class OtpDatastoreIntegrationTest : KoinTest {
         assertEquals(3, attempts[latest.code])
         // only the latest code counts wrong guesses
         assertEquals(0, attempts[older.code])
+    }
+
+    @Test
+    fun `should not count a wrong guess against a code issued after the guess was compared`() {
+        val userId = UserId(generateRandomString(10))
+        val expiryTime = LocalDateTime(2099, 1, 1, 1, 1)
+        val first = OtpCode(code = "111111", userId = userId, expiryTime = expiryTime)
+        val reissued = OtpCode(code = "222222", userId = userId, expiryTime = expiryTime)
+
+        runBlocking {
+            otpDatastore.create(first)
+            // a verification reads the first code, then a new code is issued before it records the wrong guess
+            val compared = otpDatastore.getLatestOtpCode(userId)
+            otpDatastore.create(reissued)
+
+            otpDatastore.recordFailedAttempt(compared, maxAttempts = 1)
+        }
+
+        val attempts = transaction {
+            OtpEntity.find { OtpTable.userId eq userId.value }.associate { it.code to (it.failedAttempts to it.used) }
+        }
+        assertEquals(1 to true, attempts[first.code])
+        assertEquals(0 to false, attempts[reissued.code])
     }
 
     @Test
