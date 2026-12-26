@@ -50,10 +50,11 @@ docker compose up -d            # local Postgres on :5432
 Try it:
 
 ```bash
-curl -XPOST localhost:8080/api/v1/otp \
+# the OTP routes need a JWT signed with jwt.secret (see README.md)
+curl -XPOST localhost:8080/api/v1/otp -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' -d '{"userId":"alice"}'
 curl -XPOST localhost:8080/api/v1/otp/verify \
-  -H 'Content-Type: application/json' \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
   -d '{"userId":"alice","code":"<code>"}'
 ```
 
@@ -74,8 +75,6 @@ so it needs Docker and the compose database).
 
 ## Known gaps
 
-- No limit on failed verification attempts (#30).
-- JWT authentication is configured but no route requires it; a template
-  `/session/increment` route is exposed (#32).
-- README is out of date (#33).
-- Schema is created with `SchemaUtils.create`; there are no migrations.
+- There are no schema migrations. On startup `DatabaseFactory` creates
+  missing tables and columns and drops the old unique constraint on
+  `code`; any other change needs code there.
