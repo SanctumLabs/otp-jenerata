@@ -24,6 +24,12 @@ interface OtpDataStore {
     suspend fun getLatestOtpCode(userId: UserId): OtpCode
 
     /**
+     * Records a wrong guess against the user's latest unused code. When this brings the count to [maxAttempts] the code
+     * is also marked used, so it can no longer be verified. Does nothing if the user has no unused latest code.
+     */
+    suspend fun recordFailedAttempt(userId: UserId, maxAttempts: Int)
+
+    /**
      * Finds all OtpCode(s)
      */
 

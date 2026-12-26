@@ -145,9 +145,8 @@ Gradle multi-module project in a clean-architecture layout. See [docs/Architectu
 2. [Ktor](https://ktor.io/) - Web framework
 3. [Exposed](https://github.com/JetBrains/Exposed) and [PostgreSQL](https://www.postgresql.org/) - Storage
 4. [Koin](https://insert-koin.io/) - Dependency injection
-5. [kotlin-onetimepassword](https://github.com/marcelkliemannel/kotlin-onetimepassword) - OTP algorithms
-6. [Gradle](https://gradle.org) - Build tool
-7. [Detekt](https://detekt.dev/) - Static analysis
-8. [JUnit 5](https://junit.org/junit5/), [MockK](https://mockk.io/) and [Testcontainers](https://testcontainers.com/) -
+5. [Gradle](https://gradle.org) - Build tool
+6. [Detekt](https://detekt.dev/) - Static analysis
+7. [JUnit 5](https://junit.org/junit5/), [MockK](https://mockk.io/) and [Testcontainers](https://testcontainers.com/) -
    Tests
-9. [JaCoCo](https://www.jacoco.org/jacoco/) - Test coverage
+8. [JaCoCo](https://www.jacoco.org/jacoco/) - Test coverage

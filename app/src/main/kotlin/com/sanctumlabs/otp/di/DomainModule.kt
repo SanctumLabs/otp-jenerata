@@ -19,5 +19,11 @@ val domainModule = module {
         )
     }
     single<CreateOtpService> { CreateOtpServiceImpl(get(), get()) }
-    single<VerifyOtpService> { VerifyOtpServiceImpl(get()) }
+    single<VerifyOtpService> {
+        val maxAttempts = get<Config>().getProperty(
+            "verification.maxAttempts",
+            "${VerifyOtpServiceImpl.DEFAULT_MAX_ATTEMPTS}"
+        ).toInt()
+        VerifyOtpServiceImpl(get(), maxAttempts)
+    }
 }

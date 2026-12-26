@@ -174,4 +174,25 @@ class VerifyOtpServiceIntegrationTest : BaseIntegrationTest(), KoinTest {
             )
         }
     }
+
+    @Test
+    fun `should lock a code after three wrong guesses and allow it after two`() {
+        val expiryTime = Clock.System.now().plus(1.days).toLocalDateTime(TimeZone.currentSystemDefault())
+        val lockedUser = UserId("locked-${generateRandomString(12)}")
+        val allowedUser = UserId("allowed-${generateRandomString(12)}")
+
+        runBlocking {
+            otpRepository.insert(OtpCode(code = "111111", userId = lockedUser, expiryTime = expiryTime))
+            otpRepository.insert(OtpCode(code = "222222", userId = allowedUser, expiryTime = expiryTime))
+
+            repeat(3) { verifyOtpService.execute(VerifyOtpCode("000000", lockedUser)) }
+            assertEquals(
+                OtpVerificationStatus.FAILED_VERIFICATION,
+                verifyOtpService.execute(VerifyOtpCode("111111", lockedUser))
+            )
+
+            repeat(2) { verifyOtpService.execute(VerifyOtpCode("000000", allowedUser)) }
+            assertEquals(OtpVerificationStatus.VERIFIED, verifyOtpService.execute(VerifyOtpCode("222222", allowedUser)))
+        }
+    }
 }

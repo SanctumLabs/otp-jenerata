@@ -6,6 +6,7 @@ import com.sanctumlabs.otp.datastore.models.OtpEntity
 import com.sanctumlabs.otp.datastore.models.OtpTable
 import kotlinx.datetime.toJavaLocalDateTime
 import org.jetbrains.exposed.sql.SortOrder
+import org.jetbrains.exposed.sql.SqlExpressionBuilder
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.max
 import org.jetbrains.exposed.sql.select
@@ -69,6 +70,23 @@ object OtpRepository {
                 (OtpTable.expiryTime greater now) and (OtpTable.id eqSubQuery latestId)
         }) {
             it[used] = true
+        }
+    }
+
+    /**
+     * Counts a wrong guess against the user's latest unused code, in one UPDATE. Reaching [maxAttempts] also sets used,
+     * which locks the code: markAsUsed only consumes unused rows. SET expressions read the row's old values.
+     * @return the number of rows updated
+     */
+    suspend fun recordFailedAttempt(userId: String, maxAttempts: Int): Int = dbQuery {
+        val latestId = OtpTable.slice(OtpTable.id.max()).select { OtpTable.userId eq userId }
+        OtpTable.update({
+            (OtpTable.userId eq userId) and (OtpTable.used eq false) and (OtpTable.id eqSubQuery latestId)
+        }) {
+            with(SqlExpressionBuilder) {
+                it.update(failedAttempts, failedAttempts + 1)
+                it.update(used, (failedAttempts + 1) greaterEq maxAttempts)
+            }
         }
     }
 }
