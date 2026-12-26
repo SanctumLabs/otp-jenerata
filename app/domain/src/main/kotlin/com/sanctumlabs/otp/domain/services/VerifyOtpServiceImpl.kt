@@ -14,13 +14,22 @@ import java.security.MessageDigest
  * Verifies a code against the user's latest OTP code. A code verifies once: it must belong to the user, be the
  * user's most recent code, be unused and not be expired.
  */
-class VerifyOtpServiceImpl(private val dataStore: OtpDataStore) : VerifyOtpService {
+class VerifyOtpServiceImpl(
+    private val dataStore: OtpDataStore,
+    private val maxAttempts: Int = DEFAULT_MAX_ATTEMPTS,
+) : VerifyOtpService {
 
     override suspend fun execute(request: VerifyOtpCode): OtpVerificationStatus = runCatching {
         // throws NotFoundException if the user has no code; handled below as a failed verification
         val otpCode = dataStore.getLatestOtpCode(request.userId)
 
-        if (otpCode.used || !constantTimeEquals(otpCode.code, request.otpCode)) {
+        if (otpCode.used) {
+            return@runCatching OtpVerificationStatus.FAILED_VERIFICATION
+        }
+
+        if (!constantTimeEquals(otpCode.code, request.otpCode)) {
+            // counts against the latest code only; at maxAttempts it is locked (marked used)
+            dataStore.recordFailedAttempt(request.userId, maxAttempts)
             return@runCatching OtpVerificationStatus.FAILED_VERIFICATION
         }
 
@@ -41,4 +50,9 @@ class VerifyOtpServiceImpl(private val dataStore: OtpDataStore) : VerifyOtpServi
 
     private fun constantTimeEquals(expected: String, actual: String): Boolean =
         MessageDigest.isEqual(expected.toByteArray(Charsets.UTF_8), actual.toByteArray(Charsets.UTF_8))
+
+    companion object {
+        /** Wrong guesses allowed against one code before it is locked. */
+        const val DEFAULT_MAX_ATTEMPTS = 3
+    }
 }

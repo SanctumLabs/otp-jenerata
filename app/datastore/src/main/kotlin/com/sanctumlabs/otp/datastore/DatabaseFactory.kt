@@ -36,7 +36,8 @@ object DatabaseFactory {
                 SchemaUtils.drop(OtpTable)
                 SchemaUtils.create(OtpTable)
             } else {
-                SchemaUtils.create(OtpTable)
+                // also adds columns introduced since the table was created (e.g. failed_attempts)
+                SchemaUtils.createMissingTablesAndColumns(OtpTable)
             }
         }
 

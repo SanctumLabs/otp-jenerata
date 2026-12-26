@@ -14,6 +14,8 @@ object Dependencies {
         const val auth = "io.ktor:ktor-server-auth-jvm:$version"
         const val authJwt = "io.ktor:ktor-server-auth-jwt-jvm:$version"
         const val netty = "io.ktor:ktor-server-netty-jvm:$version"
+        const val rateLimit = "io.ktor:ktor-server-rate-limit-jvm:$version"
+        const val doubleReceive = "io.ktor:ktor-server-double-receive-jvm:$version"
         const val defaultHeaders = "io.ktor:ktor-server-default-headers:$version"
 
         const val serializationJson = "io.ktor:ktor-serialization-kotlinx-json-jvm:$version"

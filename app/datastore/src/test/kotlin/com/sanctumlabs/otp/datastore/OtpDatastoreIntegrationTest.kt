@@ -162,6 +162,34 @@ class OtpDatastoreIntegrationTest : KoinTest {
     }
 
     @Test
+    fun `should lock the latest OTP code after the maximum failed attempts`() {
+        val userId = UserId(generateRandomString(10))
+        val expiryTime = LocalDateTime(2099, 1, 1, 1, 1)
+        val older = OtpCode(code = generateRandomString(6), userId = userId, expiryTime = expiryTime)
+        val latest = OtpCode(code = generateRandomString(6), userId = userId, expiryTime = expiryTime)
+
+        runBlocking {
+            otpDatastore.create(older)
+            otpDatastore.create(latest)
+
+            otpDatastore.recordFailedAttempt(userId, maxAttempts = 3)
+            otpDatastore.recordFailedAttempt(userId, maxAttempts = 3)
+            assertEquals(false, otpDatastore.getLatestOtpCode(userId).used)
+
+            otpDatastore.recordFailedAttempt(userId, maxAttempts = 3)
+            assertEquals(true, otpDatastore.getLatestOtpCode(userId).used)
+            assertThrows<NotFoundException> { otpDatastore.markOtpAsUsed(latest) }
+        }
+
+        val attempts = transaction {
+            OtpEntity.find { OtpTable.userId eq userId.value }.associate { it.code to it.failedAttempts }
+        }
+        assertEquals(3, attempts[latest.code])
+        // only the latest code counts wrong guesses
+        assertEquals(0, attempts[older.code])
+    }
+
+    @Test
     fun `should not mark an expired OTP code as used`() {
         val userId = UserId(generateRandomString(10))
         val expiryTime = LocalDateTime(2023, 1, 1, 1, 1)
