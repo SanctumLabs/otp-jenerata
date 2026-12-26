@@ -15,10 +15,18 @@ class OtpDatastoreImpl(private val otpRepository: OtpRepository) : OtpDataStore 
         .getOrElse { throw DatabaseException("Failed to create OTP code $otpCode", it) }
 
     override suspend fun markOtpAsUsed(otpCode: OtpCode) {
-        otpRepository.findByCode(otpCode.code) ?: throw NotFoundException("Otp ${otpCode.code} not found")
+        val updated = runCatching { otpRepository.markAsUsed(otpCode.code, otpCode.userId.value) }
+            .getOrElse { throw DatabaseException("Failed to mark OTP for ${otpCode.userId} as used", it) }
 
-        runCatching { otpRepository.markAsUsed(otpCode.code) }
-            .getOrElse { throw DatabaseException("Failed to mark OTP $otpCode as used", it) }
+        if (updated == 0) {
+            throw NotFoundException("No unused OTP for ${otpCode.userId}")
+        }
+    }
+
+    override suspend fun getLatestOtpCode(userId: UserId): OtpCode {
+        val otpEntity = otpRepository.findLatestByUserId(userId.value)
+            ?: throw NotFoundException("No OTP for $userId")
+        return mapModelToEntity(otpEntity)
     }
 
     override suspend fun getOtpCode(code: String): OtpCode {
