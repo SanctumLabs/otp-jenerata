@@ -17,6 +17,13 @@ interface OtpDataStore {
     suspend fun getOtpCode(code: String): OtpCode
 
     /**
+     * Finds the most recently created OTP code for a user. Only this code can be verified: issuing a new code
+     * supersedes earlier ones.
+     * @throws com.sanctumlabs.otp.core.exceptions.NotFoundException if the user has no OTP code
+     */
+    suspend fun getLatestOtpCode(userId: UserId): OtpCode
+
+    /**
      * Finds all OtpCode(s)
      */
 
@@ -25,7 +32,8 @@ interface OtpDataStore {
     suspend fun getAll(): Collection<OtpCode>
 
     /**
-     * Marks OTP code as used
+     * Marks the user's unused OTP code as used. Atomic: of concurrent calls for the same code only one succeeds.
+     * @throws com.sanctumlabs.otp.core.exceptions.NotFoundException if there is no such unused code
      */
     suspend fun markOtpAsUsed(otpCode: OtpCode)
 }
