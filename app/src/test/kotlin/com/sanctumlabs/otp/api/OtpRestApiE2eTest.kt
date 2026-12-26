@@ -14,9 +14,11 @@ import com.sanctumlabs.otp.di.domainModule
 import com.sanctumlabs.otp.domain.BaseIntegrationTest
 import com.sanctumlabs.otp.plugins.configureHeadersPlugin
 import com.sanctumlabs.otp.plugins.configureRouting
+import com.sanctumlabs.otp.plugins.configureSecurity
 import com.sanctumlabs.otp.plugins.configureSerializationPlugin
 import com.sanctumlabs.otp.testfixtures.utils.generateRandomString
 import com.sanctumlabs.otp.utils.testAppConfig
+import com.sanctumlabs.otp.utils.testJwtToken
 import io.ktor.client.call.body
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
@@ -25,6 +27,7 @@ import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.serialization.kotlinx.json.json
@@ -65,6 +68,7 @@ class OtpRestApiE2eTest : BaseIntegrationTest(), KoinTest {
                     )
                 )
             }
+            configureSecurity(this.environment)
             configureRouting()
             configureHeadersPlugin()
             configureSerializationPlugin()
@@ -82,6 +86,7 @@ class OtpRestApiE2eTest : BaseIntegrationTest(), KoinTest {
         testHttpClient
             .post("/api/v1/otp") {
                 contentType(ContentType.Application.Json)
+                bearerAuth(testJwtToken())
                 setBody(request)
             }
             .apply {
@@ -121,6 +126,7 @@ class OtpRestApiE2eTest : BaseIntegrationTest(), KoinTest {
                     )
                 )
             }
+            configureSecurity(this.environment)
             configureRouting()
             configureHeadersPlugin()
             configureSerializationPlugin()
@@ -139,6 +145,7 @@ class OtpRestApiE2eTest : BaseIntegrationTest(), KoinTest {
         testHttpClient
             .post("/api/v1/otp") {
                 contentType(ContentType.Application.Json)
+                bearerAuth(testJwtToken())
                 setBody(otpRequest)
             }
             .apply {
@@ -159,6 +166,7 @@ class OtpRestApiE2eTest : BaseIntegrationTest(), KoinTest {
         testHttpClient
             .post("/api/v1/otp/verify") {
                 contentType(ContentType.Application.Json)
+                bearerAuth(testJwtToken())
                 setBody(request)
             }
             .apply {

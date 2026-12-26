@@ -7,6 +7,8 @@ import com.sanctumlabs.otp.testfixtures.utils.DATABASE_PASSWORD
 import com.sanctumlabs.otp.testfixtures.utils.DATABASE_URL
 import com.sanctumlabs.otp.testfixtures.utils.DATABASE_USERNAME
 import com.sanctumlabs.otp.testfixtures.utils.POSTGRESQL_DATABASE_PORT
+import com.auth0.jwt.JWT
+import com.auth0.jwt.algorithms.Algorithm
 import io.ktor.server.config.MapApplicationConfig
 
 internal val testAppConfig = MapApplicationConfig(
@@ -24,3 +26,9 @@ internal val testAppConfig = MapApplicationConfig(
     "jwt.realm" to "otp",
     "jwt.secret" to "secret"
 )
+
+/** A JWT that testAppConfig's jwt settings accept. */
+internal fun testJwtToken(): String = JWT.create()
+    .withAudience("jwt-audience")
+    .withIssuer("https://jwt-provider-domain/")
+    .sign(Algorithm.HMAC256("secret"))
